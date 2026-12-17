@@ -1,0 +1,103 @@
+// Builds the script of a provider's promo video. Pure functions, used on the server (saving)
+// and in the browser (live preview).
+import type { Gender } from "@/lib/gender";
+
+export const themes = {
+  violet: { label: "סגול", from: "#4f46e5", via: "#7c3aed", to: "#c026d3", accent: "#fde68a" },
+  ocean: { label: "ים", from: "#0284c7", via: "#4f46e5", to: "#7c3aed", accent: "#a5f3fc" },
+  sunset: { label: "שקיעה", from: "#f59e0b", via: "#ef4444", to: "#be185d", accent: "#fef08a" },
+  forest: { label: "יער", from: "#059669", via: "#0891b2", to: "#4f46e5", accent: "#bbf7d0" },
+} as const;
+
+export type ThemeKey = keyof typeof themes;
+export const isTheme = (t: string): t is ThemeKey => t in themes;
+
+export type Scene = { title: string; text: string; emoji: string; seconds: number; big?: string };
+
+export type VideoScript = {
+  name: string;
+  profession: string;
+  theme: ThemeKey;
+  voice: Gender;
+  scenes: Scene[];
+};
+
+export type VideoInput = {
+  firstName: string;
+  professionTitle: string; // already in the right gender, e.g. "מורה פרטית"
+  emoji: string;
+  city: string;
+  price: string;
+  mode: string;
+  highlights: string[]; // what the provider teaches / offers
+  prompt: string; // what the provider wants to say in the video, spoken as written
+  theme: ThemeKey;
+  voice: Gender;
+};
+
+const promptTitles = ["מה מיוחד אצלי", "ככה זה עובד", "למה לבחור בי", "עוד משהו קטן"];
+const promptEmojis = ["⭐", "🎯", "💡", "🚀"];
+
+// Minimum time a scene stays on screen (the narration can make it longer).
+const duration = (text: string) => Math.round(Math.max(2.8, text.split(/\s+/).length * 0.38 + 1) * 10) / 10;
+
+export function buildScript(i: VideoInput): VideoScript {
+  const scenes: Scene[] = [];
+  const add = (title: string, text: string, emoji: string, big?: string) =>
+    scenes.push({ title, text, emoji, seconds: duration(text), ...(big ? { big } : {}) });
+
+  add("שלום!", `היי, אני ${i.firstName}! ${i.professionTitle}${i.city ? ` ב${i.city}` : ""}.`, i.emoji);
+
+  if (i.highlights.length) {
+    add("מה לומדים אצלי?", `אצלי לומדים ${i.highlights.slice(0, 4).join(", ")}.`, "📚");
+  }
+
+  // The provider's own words, one scene per sentence, exactly as written.
+  const sentences = i.prompt
+    .split(/(?<=[.!?])\s+|\n+/)
+    .map((s) => s.trim().replace(/\s+/g, " "))
+    .filter((s) => s.length > 2)
+    .slice(0, 4);
+  sentences.forEach((s, n) => add(promptTitles[n % promptTitles.length], s.slice(0, 140), promptEmojis[n % promptEmojis.length]));
+
+  const price = Number(i.price);
+  const mode = i.mode ? (i.mode === "שניהם" ? "אונליין או פיזי" : i.mode) : "";
+  add(
+    "מחיר והזמנה",
+    `${price > 0 ? `שיעור ב-${price} שקלים לשעה` : "בחינם"}${mode ? `, ${mode}` : ""}.`,
+    "💰",
+    price > 0 ? `₪${price}` : "חינם",
+  );
+  add("מחכים לכם!", "קבעו שיעור עכשיו ב-NearMe פלוס.", "📅");
+
+  return { name: i.firstName, profession: i.professionTitle, theme: i.theme, voice: i.voice, scenes };
+}
+
+export const totalSeconds = (s: VideoScript) => s.scenes.reduce((n, sc) => n + sc.seconds, 0);
+
+// Validates a script that came from the database / a client (shape and sizes only).
+export function sanitizeScript(raw: unknown): VideoScript | null {
+  if (typeof raw !== "object" || raw === null) return null;
+  const r = raw as Record<string, unknown>;
+  if (!Array.isArray(r.scenes) || typeof r.theme !== "string" || !isTheme(r.theme)) return null;
+  const scenes: Scene[] = [];
+  for (const sc of r.scenes.slice(0, 10)) {
+    const s = sc as Record<string, unknown>;
+    if (typeof s.title !== "string" || typeof s.text !== "string" || typeof s.emoji !== "string") return null;
+    scenes.push({
+      title: s.title.slice(0, 60),
+      text: s.text.slice(0, 200),
+      emoji: s.emoji.slice(0, 8),
+      seconds: Math.min(12, Math.max(2, Number(s.seconds) || 4)),
+      ...(typeof s.big === "string" && s.big ? { big: s.big.slice(0, 12) } : {}),
+    });
+  }
+  if (!scenes.length) return null;
+  return {
+    name: String(r.name ?? "").slice(0, 40),
+    profession: String(r.profession ?? "").slice(0, 60),
+    theme: r.theme,
+    voice: r.voice === "male" ? "male" : "female",
+    scenes,
+  };
+}

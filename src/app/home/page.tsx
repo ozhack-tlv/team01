@@ -1,0 +1,131 @@
+import Link from "next/link";
+import { Suspense } from "react";
+import { btnPrimary, inputClass, Shell } from "@/components/nearme";
+import { AppHeader, ProviderCard } from "@/components/providers";
+import { requireUser } from "@/lib/auth";
+import { categoriesOf, matchFor } from "@/lib/match";
+import { getAnswers, listProviders } from "@/lib/providers";
+import { categories, categoryById, str } from "@/lib/survey";
+
+export default function HomePage() {
+  return (
+    <Shell>
+      <Suspense fallback={<p className="p-10 text-center text-slate-500">טוען...</p>}>
+        <HomeContent />
+      </Suspense>
+    </Shell>
+  );
+}
+
+async function HomeContent() {
+  const user = await requireUser();
+  const providers = await listProviders();
+  const mine = user.role === "customer" ? await getAnswers(user.id) : {};
+  const chosen = categoriesOf(mine).filter((c) => categoryById(c));
+
+  const counts = new Map<string, number>();
+  for (const p of providers) {
+    const c = str(p.a, "profession");
+    counts.set(c, (counts.get(c) ?? 0) + 1);
+  }
+
+  // For each category the customer chose: the providers sorted by how well they match.
+  const sections = chosen.map((cat) => {
+    const matches = providers
+      .filter((p) => str(p.a, "profession") === cat)
+      .map((p) => ({ p, match: matchFor(mine, p.a, p.trust, p.avgRating, p.reviewCount) }))
+      .sort((a, b) => (b.match?.percent ?? 0) - (a.match?.percent ?? 0));
+    return { cat: categoryById(cat)!, matches };
+  });
+  const totalMatches = sections.reduce((n, s) => n + s.matches.length, 0);
+
+  return (
+    <>
+      <AppHeader user={user} />
+      <main className="mx-auto w-full max-w-6xl flex-1 px-6 pb-16 pt-6">
+        <section className="animate-fade-up">
+          <p className="font-medium text-violet-600">{user.role === "provider" ? "נותן שירות" : "לקוח"}</p>
+          <h1 className="mt-1 text-4xl font-extrabold sm:text-5xl">שלום {user.firstName} 👋</h1>
+          <p className="mt-3 text-lg text-slate-500">
+            {sections.length > 0
+              ? totalMatches > 0
+                ? `מצאנו ${totalMatches} נותני שירות בתחומים שבחרתם, מסודרים לפי התאמה אליכם.`
+                : "עדיין אין נותני שירות בתחומים שבחרתם. אפשר לעיין בקטגוריות האחרות."
+              : "מה מחפשים היום?"}
+          </p>
+
+          <form action="/search" className="mt-6 flex flex-col gap-3 sm:flex-row">
+            <input
+              name="q"
+              placeholder="חפשו מורה למתמטיקה, מאמן כדורגל, בייביסיטר..."
+              className={`${inputClass} flex-1 py-4 text-lg`}
+            />
+            <button className={btnPrimary}>חיפוש</button>
+          </form>
+        </section>
+
+        {sections.map(({ cat, matches }) => (
+          <section key={cat.id} className="mt-12">
+            <div className="flex items-end justify-between gap-4">
+              <h2 className="text-2xl font-bold">
+                {cat.emoji} {cat.label} <span className="text-base font-medium text-slate-400">בשבילכם</span>
+              </h2>
+              {matches.length > 0 && (
+                <Link href={`/search?category=${cat.id}`} className="shrink-0 font-semibold text-violet-600 hover:underline">
+                  לכל ה-{matches.length} ←
+                </Link>
+              )}
+            </div>
+            {matches.length === 0 ? (
+              <p className="mt-4 rounded-3xl bg-white/70 p-6 text-slate-500">עדיין אין נותני שירות בתחום הזה.</p>
+            ) : (
+              <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {matches.slice(0, 6).map(({ p, match }) => (
+                  <ProviderCard key={p.id} p={p} match={match} />
+                ))}
+              </div>
+            )}
+          </section>
+        ))}
+
+        <h2 className="mt-14 text-2xl font-bold">{sections.length > 0 ? "כל הקטגוריות" : "קטגוריות"}</h2>
+        <div className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+          {categories.map((c) => {
+            const n = counts.get(c.id) ?? 0;
+            return (
+              <Link
+                key={c.id}
+                href={`/search?category=${c.id}`}
+                className="rounded-3xl border border-white bg-white/80 p-5 shadow-lg shadow-violet-500/5 transition hover:-translate-y-1 hover:shadow-xl hover:shadow-violet-500/15"
+              >
+                <div className="text-4xl">{c.emoji}</div>
+                <div className="mt-3 font-semibold">{c.label}</div>
+                <div className="mt-1 text-sm text-slate-500">{n === 0 ? "עדיין אין" : n === 1 ? "נותן שירות אחד" : `${n} נותני שירות`}</div>
+              </Link>
+            );
+          })}
+        </div>
+
+        {sections.length === 0 && (
+          <>
+            <div className="mt-14 flex items-end justify-between">
+              <h2 className="text-2xl font-bold">הצטרפו לאחרונה</h2>
+              <Link href="/search" className="font-semibold text-violet-600 hover:underline">לכל נותני השירות ←</Link>
+            </div>
+            {providers.length === 0 ? (
+              <p className="mt-5 rounded-3xl bg-white/70 p-8 text-center text-slate-500">
+                עדיין אין נותני שירות. הירשמו כנותן שירות כדי להופיע כאן.
+              </p>
+            ) : (
+              <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {providers.slice(0, 6).map((p) => (
+                  <ProviderCard key={p.id} p={p} />
+                ))}
+              </div>
+            )}
+          </>
+        )}
+      </main>
+    </>
+  );
+}
