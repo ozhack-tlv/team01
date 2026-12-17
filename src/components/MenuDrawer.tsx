@@ -69,6 +69,17 @@ export function MenuDrawer({ items, name, signOut, others, switchAccount }: { it
                 <span>הוספת משתמש נוסף</span>
               </Link>
             </div>
+            <button
+              type="button"
+              onClick={() => {
+                const on = document.documentElement.classList.toggle("dark");
+                try { localStorage.setItem("nm_theme", on ? "dark" : "light"); } catch {}
+              }}
+              className="mt-2 flex items-center gap-3 rounded-2xl px-3 py-2.5 text-start text-lg font-semibold text-slate-700 hover:bg-violet-50"
+            >
+              <span className="w-7 text-center text-xl" aria-hidden>🌓</span>
+              <span>מצב כהה / בהיר</span>
+            </button>
             <form action={signOut} onSubmit={() => sessionStorage.removeItem(TAB_KEY)} className="mt-auto pt-4">
               <button className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-lg font-semibold text-slate-700 hover:bg-slate-50">יציאה</button>
             </form>

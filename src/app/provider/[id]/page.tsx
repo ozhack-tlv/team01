@@ -6,6 +6,10 @@ import { replyReview } from "@/app/bookings/actions";
 import { AdPlayer } from "@/components/AdPlayer";
 import { Shell } from "@/components/nearme";
 import { getVideo } from "@/lib/videos";
+import { isOnline, listMedia } from "@/lib/media";
+import { toggleFavorite } from "@/app/favorites/actions";
+import { isFavorite } from "@/lib/favorites";
+import { achievementsOf, levelOf } from "@/lib/levels";
 import { AppHeader, Avatar, Stars, TrustPill, VerifiedBadge } from "@/components/providers";
 import { requireUser } from "@/lib/auth";
 import { g, roleTitle } from "@/lib/gender";
@@ -89,6 +93,11 @@ async function ProfileContent({ params }: { params: Promise<{ id: string }> }) {
   if (!p) notFound();
   const reviews = await listReviews(p.id);
   const video = await getVideo(p.id);
+  const media = await listMedia(p.id);
+  const online = isOnline(p.lastSeen, p.isDemo, p.id);
+  const level = levelOf(p.completedJobs);
+  const achievements = achievementsOf(p);
+  const fav = user.role === "customer" ? await isFavorite(user.id, p.id) : false;
   const match = user.role === "customer" ? matchFor(await getAnswers(user.id), p.a, p.trust, p.avgRating, p.reviewCount, p.gender) : null;
 
   const profession = str(p.a, "profession");
@@ -131,6 +140,13 @@ async function ProfileContent({ params }: { params: Promise<{ id: string }> }) {
                 <span className="text-slate-500">עדיין אין ביקורות</span>
               )}
               <TrustPill score={p.trust.score} />
+              {online && <span className="rounded-full bg-emerald-50 px-3 py-1 text-sm font-semibold text-emerald-700">🟢 {g("מחובר/ת", p.gender)} עכשיו</span>}
+              <span className="rounded-full bg-amber-50 px-3 py-1 text-sm font-semibold text-amber-700">{level.emoji} רמה: {level.name}</span>
+              {user.role === "customer" && (
+                <form action={toggleFavorite.bind(null, p.id)}>
+                  <button aria-pressed={fav} className="rounded-full border border-slate-200 bg-white px-3 py-1 text-sm font-semibold hover:bg-rose-50">{fav ? "❤️ במועדפים" : "🤍 הוספה למועדפים"}</button>
+                </form>
+              )}
             </div>
             <div className="mt-4 flex flex-wrap gap-2 text-sm text-slate-600">
               {place && <span className="rounded-full bg-slate-100 px-3 py-1">📍 {place}</span>}
@@ -228,6 +244,36 @@ async function ProfileContent({ params }: { params: Promise<{ id: string }> }) {
           </div>
 
           <div className="flex flex-col gap-6">
+            {media.length > 0 && (
+              <Section title="גלריה ומסמכים">
+                <div className="grid grid-cols-3 gap-2">
+                  {media.filter((m) => m.isImage).map((m) => (
+                    <a key={m.id} href={`/api/files/${m.fileId}`} target="_blank" rel="noreferrer">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={`/api/files/${m.fileId}`} alt={m.title} className="aspect-square w-full rounded-xl object-cover" />
+                    </a>
+                  ))}
+                </div>
+                <ul className="mt-3 flex flex-col gap-1.5">
+                  {media.filter((m) => !m.isImage).map((m) => (
+                    <li key={m.id}>
+                      <a href={`/api/files/${m.fileId}`} target="_blank" rel="noreferrer" className="font-semibold text-violet-700 hover:underline">
+                        📄 {{ resume: "קורות חיים", certificate: "תעודה", portfolio: "עבודה", gallery: "קובץ" }[m.kind]}: {m.title}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </Section>
+            )}
+            {achievements.length > 0 && (
+              <Section title="הישגים">
+                <ul className="flex flex-wrap gap-2">
+                  {achievements.map((a) => (
+                    <li key={a.label} className="rounded-full bg-violet-50 px-3 py-1.5 text-sm font-semibold text-violet-700">{a.emoji} {a.label}</li>
+                  ))}
+                </ul>
+              </Section>
+            )}
             <Section title="ציון אמון">
               <div className="flex items-end gap-2">
                 <span className="text-5xl font-extrabold">{p.trust.score}</span>

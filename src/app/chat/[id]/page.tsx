@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { btnPrimary, inputClass, Shell } from "@/components/nearme";
+import { Shell } from "@/components/nearme";
+import { isOnline } from "@/lib/media";
+import { Composer } from "./Composer";
 import { AppHeader } from "@/components/providers";
 import { requireUser } from "@/lib/auth";
 import { listMessages } from "@/lib/chat";
@@ -23,9 +25,11 @@ async function Content({ params }: { params: Promise<{ id: string }> }) {
   const user = await requireUser();
   const otherId = Number((await params).id);
   if (!Number.isSafeInteger(otherId) || otherId === user.id) notFound();
-  const rows = await sql`select first_name, last_name, role from users where id = ${otherId}`;
+  const rows = await sql`select first_name, last_name, role, gender, is_demo, last_seen_at, (typing_to = ${user.id} and typing_at > now() - interval '5 seconds') as typing from users where id = ${otherId}`;
   if (!rows.length || rows[0].role === user.role) notFound();
   const name = `${rows[0].first_name} ${rows[0].last_name}`;
+  const online = isOnline(rows[0].last_seen_at ? new Date(rows[0].last_seen_at as string).toISOString() : null, Boolean(rows[0].is_demo), otherId);
+  const typing = Boolean(rows[0].typing);
   const messages = await listMessages(user.id, otherId);
   const send = sendMessage.bind(null, otherId);
   const time = (iso: string) => new Intl.DateTimeFormat("he-IL", { timeZone: "Asia/Jerusalem", hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
@@ -38,21 +42,33 @@ async function Content({ params }: { params: Promise<{ id: string }> }) {
         <div className="flex items-center gap-3">
           <Link href="/chat" className="text-violet-600 hover:underline">→ כל השיחות</Link>
           <h1 className="text-2xl font-extrabold">{name}</h1>
+          {online && <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-sm font-semibold text-emerald-700">🟢 מחובר/ת</span>}
           <Link href={`/provider/${otherId}`} className="me-auto text-sm font-semibold text-violet-600 hover:underline">לפרופיל</Link>
         </div>
         <div className="mt-4 flex min-h-[320px] flex-1 flex-col gap-2 rounded-3xl bg-white/70 p-5">
           {messages.length === 0 && <p className="m-auto text-slate-500">כתבו את ההודעה הראשונה 👋</p>}
           {messages.map((m) => (
             <div key={m.id} className={`max-w-[80%] rounded-2xl px-4 py-2.5 ${m.mine ? "self-start bg-gradient-to-br from-indigo-600 to-fuchsia-600 text-white" : "self-end bg-white shadow"}`}>
-              <p className="whitespace-pre-wrap break-words">{m.body}</p>
-              <p className={`mt-1 text-xs ${m.mine ? "text-white/70" : "text-slate-500"}`}>{time(m.createdAt)}</p>
+              {m.kind === "image" && m.fileId && (
+                <a href={`/api/files/${m.fileId}`} target="_blank" rel="noreferrer">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={`/api/files/${m.fileId}`} alt="תמונה שנשלחה" className="max-h-64 rounded-xl" />
+                </a>
+              )}
+              {m.kind === "voice" && m.fileId && <audio controls preload="none" src={`/api/files/${m.fileId}`} className="max-w-full" />}
+              {m.kind === "file" && m.fileId && (
+                <a href={`/api/files/${m.fileId}`} target="_blank" rel="noreferrer" className="font-semibold underline">📄 {m.body || "קובץ"}</a>
+              )}
+              {m.kind === "text" && <p className="whitespace-pre-wrap break-words">{m.body}</p>}
+              <p className={`mt-1 text-xs ${m.mine ? "text-white/70" : "text-slate-500"}`}>
+                {time(m.createdAt)}
+                {m.mine && <span aria-label={m.read ? "נקרא" : "נשלח"} className={m.read ? " font-bold text-sky-200" : ""}>{m.read ? " ✓✓" : " ✓"}</span>}
+              </p>
             </div>
           ))}
         </div>
-        <form action={send} className="mt-3 flex gap-3">
-          <input name="body" aria-label="הודעה" required maxLength={1000} autoComplete="off" placeholder="כתבו הודעה..." className={`${inputClass} flex-1`} />
-          <button className={btnPrimary}>שליחה</button>
-        </form>
+        {typing && <p role="status" className="mt-2 text-sm text-slate-500">{name} מקליד/ה...</p>}
+        <Composer otherId={otherId} send={send} />
       </main>
     </>
   );

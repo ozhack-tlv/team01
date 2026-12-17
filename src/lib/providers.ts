@@ -10,6 +10,9 @@ export type Provider = {
   lastName: string;
   username: string;
   createdAt: string;
+  avatarId: number | null;
+  lastSeen: string | null;
+  isDemo: boolean;
   a: Answers;
   gender: Gender | null;
   verified: boolean;
@@ -60,6 +63,9 @@ function toProvider(r: Row): Provider {
     lastName: String(r.last_name),
     username: String(r.username),
     createdAt: new Date(r.created_at as string).toISOString(),
+    avatarId: r.avatar_file_id ? Number(r.avatar_file_id) : null,
+    lastSeen: r.last_seen_at ? new Date(r.last_seen_at as string).toISOString() : null,
+    isDemo: Boolean(r.is_demo),
     a,
     gender: r.gender === "male" || r.gender === "female" ? r.gender : null,
     verified,
@@ -81,7 +87,7 @@ function toProvider(r: Row): Provider {
 // All providers who finished onboarding (small scale: filtering is done in the page).
 export async function listProviders(): Promise<Provider[]> {
   const rows = await sql`
-    select u.id, u.first_name, u.last_name, u.username, u.created_at, u.verified, u.gender, p.answers,
+    select u.id, u.first_name, u.last_name, u.username, u.created_at, u.verified, u.gender, u.avatar_file_id, u.last_seen_at, u.is_demo, p.answers,
            coalesce(r.avg_rating, 0) as avg_rating, coalesce(r.review_count, 0) as review_count,
            coalesce(b.completed_jobs, 0) as completed_jobs,
            coalesce(b.answered_requests, 0) as answered_requests,

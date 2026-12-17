@@ -39,6 +39,11 @@ async function HomeContent() {
       .sort((a, b) => (b.match?.percent ?? 0) - (a.match?.percent ?? 0));
     return { cat: categoryById(cat)!, matches };
   });
+  const topRated = [...providers]
+    .filter((p) => p.reviewCount >= 3)
+    .sort((x, y) => y.avgRating - x.avgRating || y.reviewCount - x.reviewCount)
+    .slice(0, 3);
+  const recent = providers.slice(0, 3);
   const totalMatches = sections.reduce((n, s) => n + s.matches.length, 0);
 
   return (
@@ -118,23 +123,23 @@ async function HomeContent() {
           })}
         </div>
 
-        {sections.length === 0 && (
+        {providers.length > 0 && (
           <>
+            <h2 className="mt-14 text-2xl font-bold">🏆 הכי מדורגים</h2>
+            <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {topRated.map((p) => (
+                <ProviderCard key={p.id} p={p} />
+              ))}
+            </div>
             <div className="mt-14 flex items-end justify-between">
-              <h2 className="text-2xl font-bold">הצטרפו לאחרונה</h2>
+              <h2 className="text-2xl font-bold">🆕 הצטרפו לאחרונה</h2>
               <Link href="/search" className="font-semibold text-violet-600 hover:underline">לכל נותני השירות ←</Link>
             </div>
-            {providers.length === 0 ? (
-              <p className="mt-5 rounded-3xl bg-white/70 p-8 text-center text-slate-500">
-                עדיין אין נותני שירות. הירשמו כנותן שירות כדי להופיע כאן.
-              </p>
-            ) : (
-              <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {providers.slice(0, 6).map((p) => (
-                  <ProviderCard key={p.id} p={p} />
-                ))}
-              </div>
-            )}
+            <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {recent.map((p) => (
+                <ProviderCard key={p.id} p={p} />
+              ))}
+            </div>
           </>
         )}
       </main>

@@ -132,3 +132,7 @@ body {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }
+
+/* Dark mode: invert the page, then flip pictures back so they look normal */
+html.dark { filter: invert(1) hue-rotate(180deg); background: #fff; }
+html.dark img, html.dark video, html.dark canvas, html.dark .maplibregl-map { filter: invert(1) hue-rotate(180deg); }

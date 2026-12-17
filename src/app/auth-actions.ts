@@ -1,7 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { createSession, destroySession, switchToAccount, ensureAccount, hashPassword, verifyPassword } from "@/lib/auth";
+import { createSession, destroySession, getCurrentUser, switchToAccount, ensureAccount, hashPassword, verifyPassword } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { isGender } from "@/lib/gender";
 
@@ -83,4 +83,20 @@ export async function switchAccount(id: number) {
 
 export async function ensureAccountAction(id: number) {
   return ensureAccount(id);
+}
+
+export async function changePassword(_prev: FormState, formData: FormData): Promise<FormState> {
+  const user = await getCurrentUser();
+  if (!user) redirect("/signin");
+  const current = String(formData.get("current") ?? "");
+  const next = String(formData.get("next") ?? "");
+  if (next.length < 8) return { error: "הסיסמה החדשה צריכה להכיל לפחות 8 תווים" };
+  try {
+    const row = (await sql`select password_hash from users where id = ${user.id}`)[0];
+    if (!row || !(await verifyPassword(current, row.password_hash))) return { error: "הסיסמה הנוכחית לא נכונה" };
+    await sql`update users set password_hash = ${await hashPassword(next)} where id = ${user.id}`;
+  } catch {
+    return { error: "אין חיבור למסד הנתונים כרגע. נסו שוב" };
+  }
+  return { values: { done: "1" } };
 }

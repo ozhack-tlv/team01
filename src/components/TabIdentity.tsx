@@ -22,9 +22,15 @@ export function TabIdentity({ userId }: { userId: number }) {
       if (res === "invalid") sessionStorage.setItem(TAB_KEY, String(userId));
     };
     check();
+    const ping = () => {
+      if (document.visibilityState === "visible") fetch("/api/presence", { method: "POST", body: "{}" }).catch(() => {});
+    };
+    ping();
+    const timer = setInterval(ping, 30000);
     window.addEventListener("focus", check);
     document.addEventListener("visibilitychange", check);
     return () => {
+      clearInterval(timer);
       window.removeEventListener("focus", check);
       document.removeEventListener("visibilitychange", check);
     };

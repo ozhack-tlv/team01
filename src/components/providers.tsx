@@ -21,7 +21,7 @@ const gradients = [
   "from-amber-500 to-rose-500",
 ];
 
-export function Avatar({ p, size = "md" }: { p: Pick<Provider, "id" | "firstName" | "lastName"> & { a?: Answers }; size?: "md" | "xl" }) {
+export function Avatar({ p, size = "md" }: { p: Pick<Provider, "id" | "firstName" | "lastName"> & { a?: Answers; avatarId?: number | null }; size?: "md" | "xl" }) {
   const cat = p.a ? categoryById(str(p.a, "profession")) : undefined;
   const idx = cat ? categories.findIndex((c) => c.id === cat.id) : p.id;
   return (
@@ -29,8 +29,15 @@ export function Avatar({ p, size = "md" }: { p: Pick<Provider, "id" | "firstName
       <div
         className={`grid place-items-center rounded-3xl bg-gradient-to-br font-extrabold text-white shadow-lg shadow-violet-500/20 ${gradients[idx % gradients.length]} ${size === "xl" ? "h-28 w-28 text-4xl" : "h-14 w-14 text-xl"}`}
       >
-        {p.firstName.slice(0, 1)}
-        {p.lastName.slice(0, 1)}
+        {p.avatarId ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={`/api/files/${p.avatarId}`} alt="" className="h-full w-full rounded-3xl object-cover" />
+        ) : (
+          <>
+            {p.firstName.slice(0, 1)}
+            {p.lastName.slice(0, 1)}
+          </>
+        )}
       </div>
       {cat && (
         <span aria-hidden className={`absolute -bottom-1.5 -end-1.5 grid place-items-center rounded-full bg-white shadow-md ${size === "xl" ? "h-10 w-10 text-2xl" : "h-7 w-7 text-base"}`}>
@@ -88,8 +95,11 @@ export async function AppHeader({ user }: { user: CurrentUser }) {
     { href: "/chat", label: "הודעות", icon: "💬" },
     { href: "/notifications", label: "התראות", icon: "🔔", badge: unread },
     { href: "/bookings", label: "הזמנות", icon: "📅", badge: pending },
+    { href: "/calendar", label: "יומן", icon: "🗓️" },
+    ...(user.role === "customer" ? [{ href: "/favorites", label: "מועדפים", icon: "❤️" }] : []),
     { href: "/homework", label: "שיעורי בית", icon: "📚" },
     { href: "/dashboard", label: "לוח בקרה", icon: "📊" },
+    { href: "/account", label: "החשבון שלי", icon: "⚙️" },
     ...(user.role === "provider"
       ? [
           { href: "/studio", label: "סרטון פרסומת", icon: "🎬" },

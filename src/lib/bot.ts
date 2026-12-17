@@ -37,3 +37,11 @@ export function botReply(message: string, firstName: string, a: Answers, gender:
   }
   return g("תודה על ההודעה! קיבלתי, ואחזור אליכם עם תשובה מפורטת בהקדם. בינתיים אפשר לראות בפרופיל את הזמנים הפנויים 🙂", gender);
 }
+
+// Short automatic reply when a customer sends a picture, file or voice message to a demo provider.
+export function botAttachmentReply(kind: string, firstName: string, gender: Gender | null): string {
+  const glad = gender === "female" ? "שמחה" : "שמח";
+  if (kind === "image") return `תודה על התמונה! ראיתי אותה, ${glad} לעזור. מתי נוח לכם לקבוע שיעור?`;
+  if (kind === "voice") return `שמעתי את ההודעה הקולית, תודה! אפשר לקבוע שיעור דרך כפתור ההזמנה בפרופיל שלי. ${firstName}`;
+  return `קיבלתי את הקובץ, תודה! אעבור עליו ואחזור אליכם.`;
+}

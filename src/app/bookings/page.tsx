@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { lessonSummary } from "@/lib/summary";
 import { Suspense } from "react";
 import { Shell } from "@/components/nearme";
 import { AppHeader } from "@/components/providers";
@@ -175,6 +176,12 @@ function BookingCard({ b, role, min }: { b: BookingRow; role: "customer" | "prov
             </div>
             <button className="w-fit rounded-xl bg-gradient-to-r from-indigo-600 to-fuchsia-600 px-6 py-2.5 font-semibold text-white">שליחת ביקורת</button>
           </form>
+        </details>
+      )}
+      {b.status === "completed" && (
+        <details className="mt-3 rounded-2xl bg-violet-50 p-3">
+          <summary className="cursor-pointer font-semibold text-violet-700">📝 סיכום שיעור אוטומטי</summary>
+          <p className="mt-2 text-slate-700">{lessonSummary(b, role)}</p>
         </details>
       )}
       {b.status === "completed" && b.hasReview && role === "customer" && (
