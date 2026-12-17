@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { signOut } from "@/app/auth-actions";
+import { signOut, switchAccount } from "@/app/auth-actions";
 import { NearMeLogo } from "@/components/nearme";
-import type { CurrentUser } from "@/lib/auth";
+import { otherAccounts, type CurrentUser } from "@/lib/auth";
 import { g } from "@/lib/gender";
 import { MenuDrawer, type MenuItem } from "@/components/MenuDrawer";
 import { getNotifications } from "@/lib/notifications";
@@ -78,6 +78,7 @@ export async function AppHeader({ user }: { user: CurrentUser }) {
       pending = 0;
     }
   }
+  const others = await otherAccounts(user.id);
   const link = "rounded-xl px-3 py-2 text-slate-600 hover:bg-white/70";
   const items: MenuItem[] = [
     { href: "/home", label: "בית", icon: "🏠" },
@@ -105,7 +106,7 @@ export async function AppHeader({ user }: { user: CurrentUser }) {
           🔔
           {unread > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-fuchsia-600 px-1.5 text-xs font-bold text-white">{unread}</span>}
         </Link>
-        <MenuDrawer items={items} name={user.firstName} signOut={signOut} />
+        <MenuDrawer items={items} name={user.firstName} signOut={signOut} others={others} switchAccount={switchAccount} />
       </nav>
     </header>
   );

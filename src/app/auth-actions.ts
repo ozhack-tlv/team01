@@ -1,7 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { createSession, destroySession, hashPassword, verifyPassword } from "@/lib/auth";
+import { createSession, destroySession, switchToAccount, hashPassword, verifyPassword } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { isGender } from "@/lib/gender";
 
@@ -74,4 +74,9 @@ export async function signIn(_prev: FormState, formData: FormData): Promise<Form
 export async function signOut() {
   await destroySession();
   redirect("/");
+}
+
+export async function switchAccount(id: number) {
+  await switchToAccount(id);
+  redirect("/home");
 }

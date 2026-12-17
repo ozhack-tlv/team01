@@ -2,7 +2,8 @@ import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 
 // Renders nothing. Sends users who are already signed in to the right page.
-export async function AuthRedirect() {
+export async function AuthRedirect({ searchParams }: { searchParams?: Promise<{ add?: string }> }) {
+  if ((await searchParams)?.add) return null;
   let user = null;
   try {
     user = await getCurrentUser();

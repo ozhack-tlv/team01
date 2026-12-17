@@ -6,7 +6,9 @@ import { useEffect, useRef, useState } from "react";
 export type MenuItem = { href: string; label: string; icon: string; badge?: number };
 
 // The "⋮" button: opens a side panel with every page of the site.
-export function MenuDrawer({ items, name, signOut }: { items: MenuItem[]; name: string; signOut: () => Promise<void> }) {
+export type OtherAccount = { id: number; name: string; role: string };
+
+export function MenuDrawer({ items, name, signOut, others, switchAccount }: { items: MenuItem[]; name: string; signOut: () => Promise<void>; others: OtherAccount[]; switchAccount: (id: number) => Promise<void> }) {
   const [open, setOpen] = useState(false);
   const panel = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
@@ -51,6 +53,21 @@ export function MenuDrawer({ items, name, signOut }: { items: MenuItem[]; name: 
                 {!!i.badge && <span className="grid h-6 min-w-6 place-items-center rounded-full bg-fuchsia-600 px-1.5 text-xs font-bold text-white">{i.badge}</span>}
               </Link>
             ))}
+            <div className="mt-3 border-t border-slate-200 pt-3">
+              <p className="px-3 pb-1 text-sm font-bold text-slate-500">החלפת משתמש</p>
+              {others.map((o) => (
+                <form key={o.id} action={switchAccount.bind(null, o.id)}>
+                  <button className="flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-start text-lg font-semibold text-slate-700 hover:bg-violet-50">
+                    <span className="w-7 text-center text-xl" aria-hidden>{o.role === "provider" ? "🧑‍🏫" : "🎓"}</span>
+                    <span className="flex-1">{o.name} <span className="text-sm font-normal text-slate-500">({o.role === "provider" ? "נותן שירות" : "לקוח"})</span></span>
+                  </button>
+                </form>
+              ))}
+              <Link href="/signin?add=1" onClick={() => setOpen(false)} className="flex items-center gap-3 rounded-2xl px-3 py-2.5 text-lg font-semibold text-violet-700 hover:bg-violet-50">
+                <span className="w-7 text-center text-xl" aria-hidden>➕</span>
+                <span>הוספת משתמש נוסף</span>
+              </Link>
+            </div>
             <form action={signOut} className="mt-auto pt-4">
               <button className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-lg font-semibold text-slate-700 hover:bg-slate-50">יציאה</button>
             </form>

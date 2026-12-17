@@ -53,13 +53,48 @@ export async function createSession(userId: number) {
   await sql`
     insert into sessions (token_hash, user_id, expires_at)
     values (${tokenHash(token)}, ${userId}, ${expires.toISOString()})`;
-  (await cookies()).set(COOKIE, token, {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
-    path: "/",
-    expires,
-  });
+  const store = await cookies();
+  store.set(COOKIE, token, cookieOptions(expires));
+  // Remember every account used in this browser so the user can switch quickly.
+  const u = (await sql`select first_name, role from users where id = ${userId}`)[0];
+  const list = readAccounts(store.get(ACCOUNTS)?.value).filter((x) => x.id !== userId);
+  list.push({ id: userId, t: token, n: String(u?.first_name ?? ""), r: u?.role === "provider" ? "provider" : "customer" });
+  store.set(ACCOUNTS, JSON.stringify(list.slice(-5)), cookieOptions(expires));
+}
+
+const ACCOUNTS = "nearme_accounts";
+type Saved = { id: number; t: string; n: string; r: Role };
+
+function cookieOptions(expires: Date) {
+  return { httpOnly: true, sameSite: "lax" as const, secure: process.env.NODE_ENV === "production", path: "/", expires };
+}
+
+function readAccounts(raw: string | undefined): Saved[] {
+  if (!raw) return [];
+  try {
+    const v = JSON.parse(raw);
+    return Array.isArray(v)
+      ? v.filter((x) => x && typeof x.id === "number" && typeof x.t === "string").map((x) => ({ id: x.id, t: x.t, n: String(x.n ?? ""), r: x.r === "provider" ? "provider" : "customer" }) as Saved)
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+// Other accounts saved in this browser (without tokens), for the switch menu.
+export async function otherAccounts(currentId: number) {
+  const list = readAccounts((await cookies()).get(ACCOUNTS)?.value);
+  return list.filter((x) => x.id !== currentId).map((x) => ({ id: x.id, name: x.n, role: x.r }));
+}
+
+export async function switchToAccount(id: number): Promise<boolean> {
+  const store = await cookies();
+  const saved = readAccounts(store.get(ACCOUNTS)?.value).find((x) => x.id === id);
+  if (!saved) return false;
+  const rows = await sql`select expires_at from sessions where token_hash = ${tokenHash(saved.t)} and expires_at > now()`;
+  if (!rows[0]) return false;
+  store.set(COOKIE, saved.t, cookieOptions(new Date(rows[0].expires_at)));
+  return true;
 }
 
 export async function destroySession() {
@@ -67,6 +102,9 @@ export async function destroySession() {
   const token = store.get(COOKIE)?.value;
   if (token) await sql`delete from sessions where token_hash = ${tokenHash(token)}`;
   store.delete(COOKIE);
+  const rest = readAccounts(store.get(ACCOUNTS)?.value).filter((x) => x.t !== token);
+  if (rest.length) store.set(ACCOUNTS, JSON.stringify(rest), cookieOptions(new Date(Date.now() + SESSION_DAYS * 864e5)));
+  else store.delete(ACCOUNTS);
 }
 
 // For pages that need a signed-in user who finished the onboarding survey.
