@@ -30,8 +30,8 @@ export function MapView({ pins, center }: { pins: Pin[]; center: [number, number
       const d = document.createElement("a");
       d.href = `/provider/${p.id}`;
       d.className = "nm-pin";
-      d.style.cssText = "display:flex;align-items:center;gap:6px;padding:5px 10px 5px 7px;border-radius:999px;background:#fff;color:#1e1b4b;font:600 13px sans-serif;white-space:nowrap;box-shadow:0 8px 20px rgba(79,70,229,.35),0 0 0 2px #7c3aed;text-decoration:none";
-      const stars = p.reviews ? `${"★".repeat(Math.round(p.rating))}${"☆".repeat(5 - Math.round(p.rating))} ${p.rating.toFixed(1)} (${p.reviews})` : "חדש";
+      d.style.cssText = "display:flex;align-items:center;gap:6px;padding:3px 9px 3px 5px;border-radius:999px;background:#fff;color:#1e1b4b;font:600 12px sans-serif;white-space:nowrap;box-shadow:0 8px 20px rgba(79,70,229,.35),0 0 0 2px #7c3aed;text-decoration:none";
+      const stars = p.reviews ? `★ ${p.rating.toFixed(1)}` : "חדש";
       // Built with textContent (never innerHTML): names come from users.
       const mk = (css: string, text: string) => {
         const s = document.createElement("span");
@@ -42,7 +42,21 @@ export function MapView({ pins, center }: { pins: Pin[]; center: [number, number
       const col = mk("display:flex;flex-direction:column;line-height:1.25", "");
       const line = mk("", "");
       line.append(mk("font-weight:800;color:#7c3aed", p.price ? `₪${p.price}` : "חינם"), mk("", " · "), mk("color:#d97706", stars));
-      col.append(mk("font-weight:700", p.name), line);
+      // The name shows only on hover / keyboard focus, to keep the map readable.
+      const nm = mk("font-weight:700;display:none", p.name);
+      col.append(nm, line);
+      const show = () => {
+        nm.style.display = "block";
+        d.style.zIndex = "10";
+      };
+      const hide = () => {
+        nm.style.display = "none";
+        d.style.zIndex = "";
+      };
+      d.addEventListener("mouseenter", show);
+      d.addEventListener("mouseleave", hide);
+      d.addEventListener("focus", show);
+      d.addEventListener("blur", hide);
       d.append(mk("font-size:16px", p.emoji), col);
       d.title = `${p.name} · ${p.label}`;
       new maplibregl.Marker({ element: d, anchor: "bottom" }).setLngLat([p.lng, p.lat]).addTo(map);

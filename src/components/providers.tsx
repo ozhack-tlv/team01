@@ -1,14 +1,15 @@
 import Link from "next/link";
 import { signOut } from "@/app/auth-actions";
-import { btnGhost, NearMeLogo } from "@/components/nearme";
+import { NearMeLogo } from "@/components/nearme";
 import type { CurrentUser } from "@/lib/auth";
 import { g } from "@/lib/gender";
+import { MenuDrawer, type MenuItem } from "@/components/MenuDrawer";
 import { getNotifications } from "@/lib/notifications";
 import { kmLabel } from "@/lib/geo";
 import { pendingCountFor } from "@/lib/bookings";
 import type { Match } from "@/lib/match";
 import type { Provider } from "@/lib/providers";
-import { categoryById, str } from "@/lib/survey";
+import { categories, categoryById, str, type Answers } from "@/lib/survey";
 
 const gradients = [
   "from-indigo-500 to-violet-500",
@@ -19,13 +20,22 @@ const gradients = [
   "from-amber-500 to-rose-500",
 ];
 
-export function Avatar({ p, size = "md" }: { p: Pick<Provider, "id" | "firstName" | "lastName">; size?: "md" | "xl" }) {
+export function Avatar({ p, size = "md" }: { p: Pick<Provider, "id" | "firstName" | "lastName"> & { a?: Answers }; size?: "md" | "xl" }) {
+  const cat = p.a ? categoryById(str(p.a, "profession")) : undefined;
+  const idx = cat ? categories.findIndex((c) => c.id === cat.id) : p.id;
   return (
-    <div
-      className={`grid shrink-0 place-items-center rounded-3xl bg-gradient-to-br font-extrabold text-white shadow-lg shadow-violet-500/20 ${gradients[p.id % gradients.length]} ${size === "xl" ? "h-28 w-28 text-4xl" : "h-14 w-14 text-xl"}`}
-    >
-      {p.firstName.slice(0, 1)}
-      {p.lastName.slice(0, 1)}
+    <div className="relative shrink-0">
+      <div
+        className={`grid place-items-center rounded-3xl bg-gradient-to-br font-extrabold text-white shadow-lg shadow-violet-500/20 ${gradients[idx % gradients.length]} ${size === "xl" ? "h-28 w-28 text-4xl" : "h-14 w-14 text-xl"}`}
+      >
+        {p.firstName.slice(0, 1)}
+        {p.lastName.slice(0, 1)}
+      </div>
+      {cat && (
+        <span aria-hidden className={`absolute -bottom-1.5 -end-1.5 grid place-items-center rounded-full bg-white shadow-md ${size === "xl" ? "h-10 w-10 text-2xl" : "h-7 w-7 text-base"}`}>
+          {cat.emoji}
+        </span>
+      )}
     </div>
   );
 }
@@ -68,32 +78,34 @@ export async function AppHeader({ user }: { user: CurrentUser }) {
       pending = 0;
     }
   }
-  const link = "rounded-xl px-2 py-2 text-slate-600 hover:bg-white/70 sm:px-3";
+  const link = "rounded-xl px-3 py-2 text-slate-600 hover:bg-white/70";
+  const items: MenuItem[] = [
+    { href: "/home", label: "בית", icon: "🏠" },
+    { href: "/search", label: "חיפוש", icon: "🔍" },
+    { href: "/map", label: "מפה", icon: "🗺️" },
+    { href: "/chat", label: "הודעות", icon: "💬" },
+    { href: "/notifications", label: "התראות", icon: "🔔", badge: unread },
+    { href: "/bookings", label: "הזמנות", icon: "📅", badge: pending },
+    { href: "/homework", label: "שיעורי בית", icon: "📚" },
+    { href: "/dashboard", label: "לוח בקרה", icon: "📊" },
+    ...(user.role === "provider"
+      ? [
+          { href: "/studio", label: "סרטון פרסומת", icon: "🎬" },
+          { href: `/provider/${user.id}`, label: "הפרופיל שלי", icon: "👤" },
+        ]
+      : []),
+  ];
   return (
-    <header className="flex flex-wrap items-center justify-between gap-3 px-6 py-5">
+    <header className="flex items-center justify-between gap-3 px-6 py-5">
       <NearMeLogo />
-      <nav aria-label="ניווט ראשי" className="flex flex-wrap items-center gap-1 text-sm font-semibold sm:text-base">
-        <Link href="/home" className={link}>בית</Link>
+      <nav aria-label="ניווט ראשי" className="flex items-center gap-1 text-base font-semibold">
+        <Link href="/home" className={`${link} hidden sm:inline-flex`}>בית</Link>
         <Link href="/search" className={link}>חיפוש</Link>
-        <Link href="/map" className={link}>מפה 🗺️</Link>
-        <Link href="/chat" className={link}>הודעות</Link>
         <Link href="/notifications" aria-label={`התראות${unread > 0 ? `, ${unread} חדשות` : ""}`} className={`${link} inline-flex items-center gap-1.5`}>
           🔔
           {unread > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-fuchsia-600 px-1.5 text-xs font-bold text-white">{unread}</span>}
         </Link>
-        <Link href="/homework" className={link}>שיעורי בית</Link>
-        <Link href="/dashboard" className={link}>לוח בקרה</Link>
-        <Link href="/bookings" className={`${link} inline-flex items-center gap-1.5`}>
-          הזמנות
-          {pending > 0 && (
-            <span className="grid h-5 min-w-5 place-items-center rounded-full bg-fuchsia-600 px-1.5 text-xs font-bold text-white">{pending}</span>
-          )}
-        </Link>
-        {user.role === "provider" && <Link href="/studio" className={link}>סרטון 🎬</Link>}
-        {user.role === "provider" && <Link href={`/provider/${user.id}`} className={link}>הפרופיל שלי</Link>}
-        <form action={signOut}>
-          <button className={`${btnGhost} px-3 py-1.5 text-sm sm:px-4 sm:py-2 sm:text-base`}>יציאה</button>
-        </form>
+        <MenuDrawer items={items} name={user.firstName} signOut={signOut} />
       </nav>
     </header>
   );
