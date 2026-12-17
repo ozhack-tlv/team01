@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import { CallManager } from "@/components/CallManager";
 
 // TODO(צוות): לשנות לשם האפליקציה ולתיאור שלה
 export const metadata: Metadata = {
@@ -16,6 +17,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full flex flex-col">
         <a href="#main" className="skip-link">דלגו לתוכן הראשי</a>
         {children}
+        <CallManager />
       </body>
     </html>
   );

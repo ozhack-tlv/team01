@@ -52,7 +52,7 @@ export function Composer({ otherId, send }: { otherId: number; send: (fd: FormDa
     const now = Date.now();
     if (now - lastTyping.current < 2500) return;
     lastTyping.current = now;
-    fetch("/api/presence", { method: "POST", body: JSON.stringify({ typingTo: otherId }) }).catch(() => {});
+    fetch("/api/presence", { method: "POST", headers: { "x-nm-uid": sessionStorage.getItem("nm_uid") ?? "" }, body: JSON.stringify({ typingTo: otherId }) }).catch(() => {});
   }
 
   async function toggleRecord() {

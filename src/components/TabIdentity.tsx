@@ -23,7 +23,7 @@ export function TabIdentity({ userId }: { userId: number }) {
     };
     check();
     const ping = () => {
-      if (document.visibilityState === "visible") fetch("/api/presence", { method: "POST", body: "{}" }).catch(() => {});
+      if (document.visibilityState === "visible") fetch("/api/presence", { method: "POST", headers: { "x-nm-uid": sessionStorage.getItem("nm_uid") ?? "" }, body: "{}" }).catch(() => {});
     };
     ping();
     const timer = setInterval(ping, 30000);

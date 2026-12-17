@@ -115,9 +115,26 @@ export async function requireUser(): Promise<CurrentUser> {
   return user;
 }
 
+// The signed-in user of one browser window: the window says which saved account it is
+// (header x-nm-uid), so two windows of one browser can be two different users.
+export async function getUserForRequest(req: Request): Promise<CurrentUser | null> {
+  const uid = Number(req.headers.get("x-nm-uid"));
+  if (Number.isSafeInteger(uid) && uid > 0) {
+    const saved = readAccounts((await cookies()).get(ACCOUNTS)?.value).find((x) => x.id === uid);
+    if (saved) {
+      const u = await userByToken(saved.t);
+      if (u) return u;
+    }
+  }
+  return getCurrentUser();
+}
+
 export async function getCurrentUser(): Promise<CurrentUser | null> {
   const token = (await cookies()).get(COOKIE)?.value;
-  if (!token) return null;
+  return token ? userByToken(token) : null;
+}
+
+async function userByToken(token: string): Promise<CurrentUser | null> {
   const rows = await sql`
     select u.id, u.first_name, u.last_name, u.username, u.email, u.role, u.gender,
            (p.user_id is not null) as onboarded

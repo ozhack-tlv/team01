@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Shell } from "@/components/nearme";
 import { isOnline } from "@/lib/media";
+import { CallButton } from "./CallButton";
 import { Composer } from "./Composer";
 import { AppHeader } from "@/components/providers";
 import { requireUser } from "@/lib/auth";
@@ -43,7 +44,8 @@ async function Content({ params }: { params: Promise<{ id: string }> }) {
           <Link href="/chat" className="text-violet-600 hover:underline">→ כל השיחות</Link>
           <h1 className="text-2xl font-extrabold">{name}</h1>
           {online && <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-sm font-semibold text-emerald-700">🟢 מחובר/ת</span>}
-          <Link href={`/provider/${otherId}`} className="me-auto text-sm font-semibold text-violet-600 hover:underline">לפרופיל</Link>
+          <Link href={`/provider/${otherId}`} className="text-sm font-semibold text-violet-600 hover:underline">לפרופיל</Link>
+          <span className="me-auto"><CallButton to={otherId} /></span>
         </div>
         <div className="mt-4 flex min-h-[320px] flex-1 flex-col gap-2 rounded-3xl bg-white/70 p-5">
           {messages.length === 0 && <p className="m-auto text-slate-500">כתבו את ההודעה הראשונה 👋</p>}

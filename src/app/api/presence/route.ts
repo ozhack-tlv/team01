@@ -1,9 +1,9 @@
-import { getCurrentUser } from "@/lib/auth";
+import { getUserForRequest } from "@/lib/auth";
 import { sql } from "@/lib/db";
 
 // Heartbeat (online status) and typing indicator.
 export async function POST(req: Request) {
-  const user = await getCurrentUser();
+  const user = await getUserForRequest(req);
   if (!user) return new Response(null, { status: 401 });
   let to = 0;
   try {
