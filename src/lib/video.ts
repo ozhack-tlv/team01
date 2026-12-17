@@ -12,7 +12,7 @@ export const themes = {
 export type ThemeKey = keyof typeof themes;
 export const isTheme = (t: string): t is ThemeKey => t in themes;
 
-export type Scene = { title: string; text: string; emoji: string; seconds: number; big?: string; say?: string };
+export type Scene = { title: string; text: string; emoji: string; seconds: number; big?: string; say?: string; shot?: string };
 
 export type VideoScript = {
   name: string;
@@ -92,6 +92,7 @@ export function sanitizeScript(raw: unknown): VideoScript | null {
       emoji: s.emoji.slice(0, 8),
       seconds: Math.min(12, Math.max(2, Number(s.seconds) || 4)),
       ...(typeof s.big === "string" && s.big ? { big: s.big.slice(0, 12) } : {}),
+      ...(typeof s.shot === "string" && /^\/ad\/[a-z]+\.png$/.test(s.shot) ? { shot: s.shot } : {}),
       ...(typeof s.say === "string" && s.say ? { say: s.say.slice(0, 200) } : {}),
     });
   }
@@ -117,12 +118,12 @@ export const siteAd: VideoScript = {
   cta: "הצטרפו עכשיו ←",
   scenes: [
     { title: "ברוכים הבאים", text: "ברוכים הבאים ל-NearMe+!", say: "ברוכים הבאים לניר מי פלוס!", emoji: "📍", seconds: 3 },
-    { title: "מה זה?", text: "מורים, מאמנים, בייביסיטרים וצלמים, הכול במקום אחד.", emoji: "🧩", seconds: 4.5 },
-    { title: "נרשמים בדקה", text: "עונים על כמה שאלות קצרות ומקבלים התאמה אישית.", emoji: "📝", seconds: 4.5 },
-    { title: "מחפשים ומסננים", text: "מחפשים לפי תחום, מחיר ומרחק, ורואים אחוז התאמה.", emoji: "🔍", seconds: 4.5 },
+    { title: "מה זה?", text: "מורים, מאמנים, בייביסיטרים וצלמים, הכול במקום אחד.", emoji: "🧩", seconds: 4.5, shot: "/ad/categories.png" },
+    { title: "נרשמים בדקה", text: "עונים על כמה שאלות קצרות ומקבלים התאמה אישית.", emoji: "📝", seconds: 4.5, shot: "/ad/survey.png" },
+    { title: "מחפשים ומסננים", text: "מחפשים לפי תחום, מחיר ומרחק, ורואים אחוז התאמה.", emoji: "🔍", seconds: 4.5, shot: "/ad/cards.png" },
     { title: "קובעים בלחיצה", text: "קובעים שיעור בלחיצה אחת, ואחרי זה משאירים ביקורת.", emoji: "📅", seconds: 4.5 },
     { title: "אפשר לסמוך", text: "ציון אמון, ביקורות אמיתיות ותג אימות לכל נותן שירות.", emoji: "🛡️", seconds: 4.5 },
-    { title: "סרטון משלהם", text: "ונותני השירות יוצרים לעצמם סרטון פרסומת בלחיצת כפתור.", emoji: "🎬", seconds: 4.5 },
+    { title: "סרטון משלהם", text: "ונותני השירות יוצרים לעצמם סרטון פרסומת בלחיצת כפתור.", emoji: "🎬", seconds: 4.5, shot: "/ad/studio.png" },
     { title: "הצטרפו אלינו", text: "הצטרפו עכשיו ל-NearMe+.", say: "הצטרפו עכשיו לניר מי פלוס.", emoji: "🚀", seconds: 3 },
   ],
 };

@@ -51,3 +51,16 @@ export function distanceKm(aCity: string, aHood: string, bCity: string, bHood: s
 }
 
 export const kmLabel = (km: number) => (km <= 0.5 ? "באותה שכונה" : km <= 3 ? "באותה עיר" : `${km} ק״מ ממכם`);
+
+// Map position of a provider: the city center plus a small stable offset per provider (no exact addresses).
+export function coordsOf(city: string, id: number): [number, number] | null {
+  const c = cities[norm(city)];
+  if (!c) return null;
+  const a = (id * 2654435761) % 360;
+  const r = 0.004 + (((id * 40503) % 100) / 100) * 0.014;
+  return [c[0] + Math.sin((a * Math.PI) / 180) * r, c[1] + Math.cos((a * Math.PI) / 180) * r * 1.2];
+}
+
+export function cityCenter(city: string): [number, number] | null {
+  return cities[norm(city)] ?? null;
+}

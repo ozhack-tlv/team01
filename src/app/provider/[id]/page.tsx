@@ -203,6 +203,10 @@ async function ProfileContent({ params }: { params: Promise<{ id: string }> }) {
               </Section>
             )}
 
+            {!isOwner && (
+              <Link href={`/chat/${p.id}`} className="inline-flex w-fit items-center gap-2 rounded-2xl border border-violet-200 bg-white px-5 py-3 font-semibold text-violet-700 shadow hover:bg-violet-50">💬 שלחו הודעה</Link>
+            )}
+
             {user.role === "customer" && !isOwner && (
               <Section id="book" title="הזמנת שירות">
                 <BookingForm providerId={p.id} slots={slotsFor(str(p.a, "hours"))} days={activeDays} min={todayIsrael()} />

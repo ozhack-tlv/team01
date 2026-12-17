@@ -96,10 +96,37 @@ function logo(ctx: CanvasRenderingContext2D, th: Theme) {
   ctx.direction = "rtl";
 }
 
-function visual(ctx: CanvasRenderingContext2D, th: Theme, script: VideoScript, idx: number, scene: Scene, lt: number, time: number) {
+function visual(ctx: CanvasRenderingContext2D, th: Theme, script: VideoScript, idx: number, scene: Scene, lt: number, time: number, imgs: Map<string, HTMLImageElement>) {
   const cx = W / 2;
   const last = idx === script.scenes.length - 1;
   const pop = back(lt / 0.8);
+
+  const shot = scene.shot ? imgs.get(scene.shot) : undefined;
+  if (shot && shot.naturalWidth && idx > 0 && !last) {
+    // Real screenshot of the site in a floating card, slowly panning.
+    const bw = 560;
+    const bh = 500;
+    const sc = bw / shot.naturalWidth;
+    const drawH = shot.naturalHeight * sc;
+    const pan = Math.max(0, drawH - bh) * ease(lt / Math.max(2, scene.seconds));
+    ctx.save();
+    ctx.translate(cx, 400 + Math.sin(time * 1.4) * 6);
+    ctx.scale(0.9 + 0.1 * pop, 0.9 + 0.1 * pop);
+    ctx.rotate(Math.sin(time * 0.8) * 0.012);
+    ctx.shadowColor = "rgba(0,0,0,0.4)";
+    ctx.shadowBlur = 50;
+    ctx.fillStyle = "#fff";
+    ctx.beginPath();
+    ctx.roundRect(-bw / 2 - 8, -bh / 2 - 8, bw + 16, bh + 16, 38);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.beginPath();
+    ctx.roundRect(-bw / 2, -bh / 2, bw, bh, 30);
+    ctx.clip();
+    ctx.drawImage(shot, -bw / 2, -bh / 2 - pan, bw, drawH);
+    ctx.restore();
+    return;
+  }
 
   if (idx === 0 && script.intro === "logo") {
     ctx.save();
@@ -226,7 +253,7 @@ function visual(ctx: CanvasRenderingContext2D, th: Theme, script: VideoScript, i
   ctx.restore();
 }
 
-function draw(ctx: CanvasRenderingContext2D, script: VideoScript, starts: number[], time: number, charPos: number | null) {
+function draw(ctx: CanvasRenderingContext2D, script: VideoScript, starts: number[], time: number, charPos: number | null, imgs: Map<string, HTMLImageElement>) {
   const th = themes[script.theme];
   let idx = 0;
   while (idx < script.scenes.length - 1 && time >= starts[idx + 1]) idx++;
@@ -249,7 +276,7 @@ function draw(ctx: CanvasRenderingContext2D, script: VideoScript, starts: number
   }
 
   logo(ctx, th);
-  visual(ctx, th, script, idx, scene, lt, time);
+  visual(ctx, th, script, idx, scene, lt, time, imgs);
 
   // Headline with a springy pop.
   const hp = clamp((lt - 0.15) / 0.55);
@@ -361,19 +388,23 @@ function draw(ctx: CanvasRenderingContext2D, script: VideoScript, starts: number
 }
 
 // Picks the most natural Hebrew voice for the requested gender.
-function pickVoice(gender: Gender): { voice?: SpeechSynthesisVoice; pitch: number } {
+// Voice quality score: neural "Online (Natural)" voices sound human; old offline voices sound robotic.
+const quality = (v: SpeechSynthesisVoice) =>
+  (/natural|neural/i.test(v.name) ? 100 : 0) + (/online/i.test(v.name) ? 40 : 0) + (/microsoft|google/i.test(v.name) ? 20 : 0) - (/compact|espeak|desktop/i.test(v.name) ? 30 : 0);
+
+// Picks the most natural Hebrew voice for the requested gender.
+function pickVoice(gender: Gender): { voice?: SpeechSynthesisVoice; pitch: number; natural: boolean } {
   const he = window.speechSynthesis.getVoices().filter((v) => v.lang.toLowerCase().replace("_", "-").startsWith("he"));
-  if (!he.length) return { pitch: 1 };
+  if (!he.length) return { pitch: 1, natural: false };
   const isFemale = (v: SpeechSynthesisVoice) => /hila|carmit|female|נשי|אישה|google/i.test(v.name);
   const isMale = (v: SpeechSynthesisVoice) => /asaf|avri|\bmale\b|גבר/i.test(v.name) && !/female/i.test(v.name);
-  const natural = he.filter((v) => /natural|online/i.test(v.name));
-  for (const pool of [natural, he]) {
-    const exact = pool.find((v) => (gender === "female" ? isFemale(v) && !isMale(v) : isMale(v)));
-    if (exact) return { voice: exact, pitch: 1 };
-  }
+  const best = [...he].sort((a, b) => quality(b) - quality(a));
+  const exact = best.find((v) => (gender === "female" ? isFemale(v) && !isMale(v) : isMale(v)));
+  const v = exact ?? best[0];
+  const natural = quality(v) >= 100;
+  if (exact) return { voice: v, pitch: 1, natural };
   // Only one kind of voice on this device: shift its pitch toward the requested gender.
-  const v = natural[0] ?? he[0];
-  return { voice: v, pitch: gender === "female" ? (isMale(v) ? 1.3 : 1) : isFemale(v) ? 0.72 : 1 };
+  return { voice: v, pitch: gender === "female" ? (isMale(v) ? 1.25 : 1) : isFemale(v) ? 0.8 : 1, natural };
 }
 
 export function AdPlayer({ script }: { script: VideoScript }) {
@@ -381,11 +412,13 @@ export function AdPlayer({ script }: { script: VideoScript }) {
   const raf = useRef(0);
   const loop = useRef<(now: number) => void>(() => {});
   const recorder = useRef<MediaRecorder | null>(null);
+  const imgs = useRef(new Map<string, HTMLImageElement>());
   const clock = useRef({ time: 0, last: 0, scene: -1, speechDone: true, charPos: null as number | null, token: 0, sceneReal: 0 });
   const [playing, setPlaying] = useState(false);
   const [voiceOn, setVoiceOn] = useState(true);
   const [narrator, setNarrator] = useState<Gender>(script.voice);
   const [hasHebrew, setHasHebrew] = useState(true);
+  const [naturalVoice, setNaturalVoice] = useState(true);
   const [recording, setRecording] = useState(false);
   const live = useRef({ voiceOn, narrator, hasHebrew });
 
@@ -401,7 +434,7 @@ export function AdPlayer({ script }: { script: VideoScript }) {
 
   const render = useCallback(() => {
     const c = canvas.current?.getContext("2d");
-    if (c) draw(c, script, starts, clock.current.time, clock.current.charPos);
+    if (c) draw(c, script, starts, clock.current.time, clock.current.charPos, imgs.current);
   }, [script, starts]);
 
   // Speaks one scene exactly as written: short phrases, slightly varied pace, a little faster than default.
@@ -412,8 +445,8 @@ export function AdPlayer({ script }: { script: VideoScript }) {
       k.speechDone = false;
       k.charPos = null;
       window.speechSynthesis.cancel();
-      const { voice, pitch } = pickVoice(live.current.narrator);
-      const chunks = [...text.matchAll(/[^,.!?;:]+[,.!?;:]*/g)].filter((m) => m[0].trim().length);
+      const { voice, pitch, natural } = pickVoice(live.current.narrator);
+      const chunks = text.trim() ? [{ 0: text.trim(), index: 0 }] : [];
       if (!chunks.length) {
         k.speechDone = true;
         return;
@@ -424,9 +457,8 @@ export function AdPlayer({ script }: { script: VideoScript }) {
           const u = new SpeechSynthesisUtterance(m[0]);
           u.lang = "he-IL";
           if (voice) u.voice = voice;
-          const endsSentence = /[.!?]$/.test(m[0].trim());
-          u.rate = 1.2 + (i % 2) * 0.04;
-          u.pitch = pitch * (endsSentence ? 0.97 : 1.03);
+          u.rate = natural ? 1.03 : 0.95;
+          u.pitch = pitch;
           const offset = m.index ?? 0;
           u.onboundary = (e) => {
             if (token === k.token) k.charPos = offset + e.charIndex;
@@ -508,6 +540,14 @@ export function AdPlayer({ script }: { script: VideoScript }) {
   useEffect(() => {
     let alive = true;
     const k = clock.current;
+    script.scenes.forEach((s) => {
+      if (s.shot && !imgs.current.has(s.shot)) {
+        const im = new Image();
+        im.onload = () => alive && render();
+        im.src = s.shot;
+        imgs.current.set(s.shot, im);
+      }
+    });
     document.fonts?.load("800 40px Heebo").then(() => document.fonts.load("700 46px Heebo")).finally(() => {
       if (alive) {
         k.time = 0;
@@ -516,7 +556,11 @@ export function AdPlayer({ script }: { script: VideoScript }) {
     });
     let onVoices: (() => void) | undefined;
     if ("speechSynthesis" in window) {
-      onVoices = () => setHasHebrew(window.speechSynthesis.getVoices().some((v) => v.lang.toLowerCase().replace("_", "-").startsWith("he")));
+      onVoices = () => {
+        const he = window.speechSynthesis.getVoices().filter((v) => v.lang.toLowerCase().replace("_", "-").startsWith("he"));
+        setHasHebrew(he.length > 0);
+        setNaturalVoice(he.some((v) => quality(v) >= 100));
+      };
       onVoices();
       window.speechSynthesis.addEventListener("voiceschanged", onVoices);
     }
@@ -529,7 +573,7 @@ export function AdPlayer({ script }: { script: VideoScript }) {
         if (onVoices) window.speechSynthesis.removeEventListener("voiceschanged", onVoices);
       }
     };
-  }, [render]);
+  }, [render, script]);
 
   const download = () => {
     const c = canvas.current;
@@ -593,6 +637,9 @@ export function AdPlayer({ script }: { script: VideoScript }) {
           <button onClick={() => setNarrator("male")} className={seg(narrator === "male")}>קול גבר</button>
           <button onClick={() => setNarrator("female")} className={seg(narrator === "female")}>קול אישה</button>
         </div>
+      )}
+      {voiceOn && hasHebrew && !naturalVoice && (
+        <p className="mt-2 text-center text-xs text-slate-400">לקול הכי טבעי פתחו את האתר ב-Microsoft Edge (קולות Natural בעברית).</p>
       )}
       {voiceOn && !hasHebrew && (
         <p className="mt-2 text-center text-xs text-slate-400">אין במכשיר הזה קול בעברית, הכתוביות מופיעות על המסך.</p>

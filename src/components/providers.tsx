@@ -3,6 +3,7 @@ import { signOut } from "@/app/auth-actions";
 import { btnGhost, NearMeLogo } from "@/components/nearme";
 import type { CurrentUser } from "@/lib/auth";
 import { g } from "@/lib/gender";
+import { unreadCount } from "@/lib/chat";
 import { kmLabel } from "@/lib/geo";
 import { pendingCountFor } from "@/lib/bookings";
 import type { Match } from "@/lib/match";
@@ -54,6 +55,12 @@ export function TrustPill({ score }: { score: number }) {
 
 export async function AppHeader({ user }: { user: CurrentUser }) {
   let pending = 0;
+  let unread = 0;
+  try {
+    unread = await unreadCount(user.id);
+  } catch {
+    unread = 0;
+  }
   if (user.role === "provider") {
     try {
       pending = await pendingCountFor(user.id);
@@ -68,6 +75,12 @@ export async function AppHeader({ user }: { user: CurrentUser }) {
       <nav className="flex flex-wrap items-center gap-1 text-sm font-semibold sm:text-base">
         <Link href="/home" className={link}>בית</Link>
         <Link href="/search" className={link}>חיפוש</Link>
+        <Link href="/map" className={link}>מפה 🗺️</Link>
+        <Link href="/chat" className={`${link} inline-flex items-center gap-1.5`}>
+          הודעות
+          {unread > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-fuchsia-600 px-1.5 text-xs font-bold text-white">{unread}</span>}
+        </Link>
+        <Link href="/dashboard" className={link}>לוח בקרה</Link>
         <Link href="/bookings" className={`${link} inline-flex items-center gap-1.5`}>
           הזמנות
           {pending > 0 && (
