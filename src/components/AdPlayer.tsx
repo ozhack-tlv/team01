@@ -316,27 +316,68 @@ function draw(ctx: CanvasRenderingContext2D, script: VideoScript, starts: number
     ctx.stroke();
   }
 
-  logo(ctx, th);
-  visual(ctx, th, script, idx, scene, lt, time, imgs);
-
-  // Headline with a springy pop.
-  const hp = clamp((lt - 0.15) / 0.55);
+  // Slow camera push and a gentle sway on the visual.
   ctx.save();
-  ctx.translate(W / 2, 710);
-  ctx.scale(0.85 + 0.15 * back(hp), 0.85 + 0.15 * back(hp));
-  ctx.globalAlpha = ease(hp);
-  ctx.fillStyle = "#fff";
-  ctx.font = "800 80px Heebo, sans-serif";
-  ctx.shadowColor = "rgba(0,0,0,0.3)";
-  ctx.shadowBlur = 22;
-  ctx.fillText(scene.title, 0, 0, W - 90);
-  ctx.shadowBlur = 0;
-  ctx.fillStyle = th.accent;
-  const barW = 190 * ease((lt - 0.45) / 0.5);
-  ctx.beginPath();
-  ctx.roundRect(-barW / 2, 30, barW, 10, 5);
-  ctx.fill();
+  const zoom = 1 + 0.06 * p;
+  ctx.translate(W / 2, 400);
+  ctx.rotate(Math.sin(time * 0.6) * 0.006);
+  ctx.scale(zoom, zoom);
+  ctx.translate(-W / 2, -400);
+  visual(ctx, th, script, idx, scene, lt, time, imgs);
   ctx.restore();
+  logo(ctx, th);
+
+  // Confetti on the last scene.
+  if (idx === script.scenes.length - 1 && lt > 0.2) {
+    const colors = [th.accent, "#ffffff", "#f472b6", "#34d399", "#fbbf24"];
+    for (let i = 0; i < 70; i++) {
+      const fall = (lt - 0.2) * (140 + (i % 7) * 45);
+      const y = ((i * 53) % 500) + fall - 120;
+      if (y > H) continue;
+      const x = ((i * 97) % W) + Math.sin(time * 2.5 + i) * 28;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(time * (2 + (i % 5)) + i);
+      ctx.fillStyle = colors[i % colors.length];
+      ctx.fillRect(-6, -3, 12, 6);
+      ctx.restore();
+    }
+  }
+
+  // Kinetic headline: each word springs in, one after another.
+  {
+    const words = scene.title.split(/\s+/);
+    ctx.font = "800 80px Heebo, sans-serif";
+    const sp = ctx.measureText(" ").width;
+    const ws = words.map((w) => ctx.measureText(w).width);
+    const total = ws.reduce((x, y) => x + y, 0) + sp * (words.length - 1);
+    const fit = Math.min(1, (W - 90) / total);
+    ctx.save();
+    ctx.translate(W / 2, 710);
+    ctx.scale(fit, fit);
+    let right = total / 2;
+    words.forEach((w, i) => {
+      const hp = clamp((lt - 0.1 - i * 0.13) / 0.5);
+      ctx.save();
+      ctx.translate(right - ws[i] / 2, (1 - back(hp)) * 70);
+      ctx.rotate((1 - ease(hp)) * 0.2 * (i % 2 ? 1 : -1));
+      ctx.globalAlpha = ease(hp);
+      ctx.fillStyle = "#fff";
+      ctx.font = "800 80px Heebo, sans-serif";
+      ctx.shadowColor = "rgba(0,0,0,0.3)";
+      ctx.shadowBlur = 22;
+      ctx.textAlign = "center";
+      ctx.fillText(w, 0, 0);
+      ctx.restore();
+      right -= ws[i] + sp;
+    });
+    ctx.fillStyle = th.accent;
+    const barW = 190 * ease((lt - 0.5) / 0.5);
+    ctx.beginPath();
+    ctx.roundRect(-barW / 2, 30, barW, 10, 5);
+    ctx.fill();
+    ctx.restore();
+  }
 
   // Subtitles: caption card, the spoken word is highlighted.
   const words = scene.text.split(/\s+/);
@@ -413,6 +454,22 @@ function draw(ctx: CanvasRenderingContext2D, script: VideoScript, starts: number
       ctx.fill();
     }
   });
+
+  // Colored swipe across the screen at the start of each scene.
+  if (lt < 0.45) {
+    const k = lt / 0.45;
+    const x = W + 200 - (W + 500) * ease(k);
+    ctx.save();
+    ctx.fillStyle = rgba(th.accent, 0.55 * (1 - k));
+    ctx.beginPath();
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x + 280, 0);
+    ctx.lineTo(x + 120, H);
+    ctx.lineTo(x - 160, H);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
 
   // Swipe-in flash at the start of each scene.
   if (lt < 0.35) {

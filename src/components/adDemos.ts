@@ -2,8 +2,8 @@
 // Each demo draws inside a phone-like card centered at (cx, 400) and animates with the scene's local time.
 
 type C = CanvasRenderingContext2D;
-export type DemoKind = "search" | "map" | "trust" | "chat" | "book" | "homework" | "dashboard" | "studio";
-export const demoKinds: DemoKind[] = ["search", "map", "trust", "chat", "book", "homework", "dashboard", "studio"];
+export type DemoKind = "filters" | "reviews" | "notifications" | "search" | "map" | "trust" | "chat" | "book" | "homework" | "dashboard" | "studio";
+export const demoKinds: DemoKind[] = ["filters", "reviews", "notifications", "search", "map", "trust", "chat", "book", "homework", "dashboard", "studio"];
 
 const clamp = (t: number) => Math.min(1, Math.max(0, t));
 const ease = (t: number) => 1 - Math.pow(1 - clamp(t), 3);
@@ -100,6 +100,109 @@ export function drawDemo(c: C, kind: DemoKind, lt: number, time: number, accent:
 }
 
 const DEMOS: Record<DemoKind, (c: C, lt: number, accent: string, via: string) => void> = {
+  filters(c, lt, accent, via) {
+    text(c, "סינון", 255, -205, 36, "#0f172a", "right", 800);
+    const chip = (label: string, x: number, y: number, w: number, on: boolean) => {
+      box(c, x, y, w, 52, 26, on ? via : "#f1f5f9");
+      text(c, label, x + w / 2, y + 36, 24, on ? "#fff" : "#334155", "center", 700);
+    };
+    text(c, "מגדר", 255, -140, 24, "#64748b", "right", 600);
+    chip("אישה", 125, -125, 130, lt > 1.1);
+    chip("גבר", -15, -125, 130, false);
+    text(c, "מרחק", 255, -35, 24, "#64748b", "right", 600);
+    box(c, -255, -10, 510, 12, 6, "#e2e8f0");
+    const k = ease((lt - 1.5) / 1.1);
+    const sx = 250 - k * 330;
+    box(c, sx, -10, 255 - sx, 12, 6, via);
+    c.beginPath();
+    c.arc(sx, -4, 20, 0, Math.PI * 2);
+    c.fillStyle = "#fff";
+    c.shadowColor = "rgba(0,0,0,0.3)";
+    c.shadowBlur = 8;
+    c.fill();
+    c.shadowBlur = 0;
+    c.strokeStyle = via;
+    c.lineWidth = 5;
+    c.stroke();
+    text(c, `עד ${Math.round(50 - 45 * k)} ק״מ`, -255, -35, 24, via, "left", 800);
+    text(c, "התאמה", 255, 65, 24, "#64748b", "right", 600);
+    chip("מעל 60%", 130, 80, 125, false);
+    chip("מעל 70%", -10, 80, 125, lt > 3);
+    chip("מעל 90%", -150, 80, 125, false);
+    text(c, "מאומתים בלבד", 255, 175, 26, "#0f172a");
+    const on = lt > 3.6;
+    box(c, -255, 145, 84, 46, 23, on ? "#10b981" : "#cbd5e1");
+    c.beginPath();
+    c.arc(on ? -190 : -233, 168, 17, 0, Math.PI * 2);
+    c.fillStyle = "#fff";
+    c.fill();
+    const n = Math.round(9 - 5 * ease((lt - 1.2) / 3));
+    box(c, -255, 205, 510, 44, 22, "#ede9fe");
+    text(c, `נמצאו ${n} נותני שירות שמתאימים`, 0, 236, 24, via, "center", 800);
+    const [x, y] = path(lt, [[0, 100, 180], [0.9, 190, -100], [1.4, 150, -4], [2.6, -80, -4], [2.9, -80, 110], [3.5, -200, 168], [3.9, -200, 168]]);
+    cursor(c, x, y, Math.max(pulse(lt, 1.1), pulse(lt, 3), pulse(lt, 3.6)));
+    void accent;
+  },
+
+  reviews(c, lt, accent, via) {
+    text(c, "ביקורת", 255, -205, 36, "#0f172a", "right", 800);
+    for (let i = 0; i < 5; i++) {
+      const t = ease((lt - 0.4 - i * 0.28) / 0.4);
+      c.save();
+      c.translate(180 - i * 90, -125);
+      c.scale(0.5 + 0.5 * t, 0.5 + 0.5 * t);
+      text(c, "★", 0, 28, 84, t > 0.5 ? "#fbbf24" : "#e2e8f0", "center", 800);
+      c.restore();
+    }
+    box(c, -255, -60, 510, 92, 24, "#f8fafc", "#e2e8f0");
+    const full = "מורה מצוין, מסביר בסבלנות ומגיע בזמן.";
+    const n = Math.min(full.length, Math.floor(Math.max(0, lt - 1.6) * 16));
+    text(c, full.slice(0, n), 235, -6, 24, "#1e293b", "right", 600);
+    ["מקצועיות", "תקשורת", "דייקנות"].forEach((label, i) => {
+      const y = 55 + i * 40;
+      text(c, label, 255, y + 18, 22, "#334155");
+      box(c, -255, y + 4, 340, 14, 7, "#e2e8f0");
+      box(c, -255, y + 4, 340 * (0.88 + i * 0.05) * ease((lt - 3 - i * 0.2) / 0.6), 14, 7, "#10b981");
+    });
+    const t = ease((lt - 4.6) / 0.5);
+    if (t > 0) {
+      c.save();
+      c.globalAlpha = t;
+      c.translate(0, (1 - t) * 24);
+      box(c, -255, 180, 420, 66, 30, "#ede9fe");
+      text(c, "המורה: תודה רבה! 🙏", -45, 222, 28, via, "center", 700);
+      c.restore();
+    }
+    void accent;
+  },
+
+  notifications(c, lt, accent, via) {
+    text(c, "🔔 התראות", 255, -205, 36, "#0f172a", "right", 800);
+    const count = Math.min(3, Math.floor(lt / 1.1));
+    box(c, -255, -230, 64, 44, 22, count ? "#c026d3" : "#e2e8f0");
+    text(c, String(count), -223, -198, 28, "#fff", "center", 800, "ltr");
+    const items = [
+      ["💬", "הודעה חדשה מנועה"],
+      ["🎉", "המורה אישר את השיעור"],
+      ["📚", "שיעורי בית חדשים"],
+    ];
+    items.forEach(([em, s], i) => {
+      const t = ease((lt - 0.4 - i * 1.1) / 0.5);
+      if (t <= 0) return;
+      const y = -150 + i * 110;
+      c.save();
+      c.globalAlpha = t;
+      c.translate((1 - t) * 160, 0);
+      box(c, -255, y, 510, 96, 28, "#ffffff", "#e2e8f0");
+      box(c, 185, y + 18, 60, 60, 18, i === 1 ? "#d1fae5" : i === 2 ? "#ffedd5" : "#ede9fe");
+      text(c, em, 215, y + 62, 34, "#000", "center");
+      text(c, s, 165, y + 58, 28, "#0f172a");
+      c.restore();
+    });
+    void accent;
+    void via;
+  },
+
   search(c, lt, accent, via) {
     box(c, -255, -235, 510, 62, 31, "#f1f5f9", "#e2e8f0");
     const full = "מורה למתמטיקה";
