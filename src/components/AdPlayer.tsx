@@ -517,8 +517,9 @@ export function AdPlayer({ script }: { script: VideoScript }) {
   const [narrator, setNarrator] = useState<Gender>(script.voice);
   const [hasHebrew, setHasHebrew] = useState(true);
   const [naturalVoice, setNaturalVoice] = useState(true);
+  const [speed, setSpeed] = useState(1.25);
   const [recording, setRecording] = useState(false);
-  const live = useRef({ voiceOn, narrator, hasHebrew });
+  const live = useRef({ voiceOn, narrator, hasHebrew, speed });
 
   const starts = useMemo(
     () => script.scenes.map((_, i) => script.scenes.slice(0, i).reduce((n, s) => n + s.seconds, 0)),
@@ -527,8 +528,8 @@ export function AdPlayer({ script }: { script: VideoScript }) {
   const total = starts[starts.length - 1] + script.scenes[script.scenes.length - 1].seconds;
 
   useEffect(() => {
-    live.current = { voiceOn, narrator, hasHebrew };
-  }, [voiceOn, narrator, hasHebrew]);
+    live.current = { voiceOn, narrator, hasHebrew, speed };
+  }, [voiceOn, narrator, hasHebrew, speed]);
 
   const render = useCallback(() => {
     const c = canvas.current?.getContext("2d");
@@ -555,7 +556,7 @@ export function AdPlayer({ script }: { script: VideoScript }) {
           const u = new SpeechSynthesisUtterance(m[0]);
           u.lang = "he-IL";
           if (voice) u.voice = voice;
-          u.rate = natural ? 0.92 : 0.85;
+          u.rate = Math.min(1.7, (natural ? 1 : 0.95) * live.current.speed);
           u.pitch = pitch;
           const offset = m.index ?? 0;
           u.onboundary = (e) => {
@@ -640,7 +641,7 @@ export function AdPlayer({ script }: { script: VideoScript }) {
   const tick = useCallback(
     (now: number) => {
       const k = clock.current;
-      k.time += Math.min(0.1, (now - k.last) / 1000);
+      k.time += Math.min(0.1, (now - k.last) / 1000) * live.current.speed;
       k.last = now;
       const voiceActive = live.current.voiceOn && live.current.hasHebrew && "speechSynthesis" in window;
 
@@ -790,6 +791,12 @@ export function AdPlayer({ script }: { script: VideoScript }) {
         <button onClick={download} disabled={recording} className="rounded-xl bg-slate-100 px-4 py-2 text-sm font-semibold text-slate-700 disabled:opacity-60">
           {recording ? "מקליט..." : "⬇ הורדה"}
         </button>
+      </div>
+      <div className="mt-2 flex items-center justify-center gap-1 rounded-xl bg-slate-100 p-1 text-center" role="group" aria-label="מהירות">
+        <span className="px-2 text-sm text-slate-600">מהירות</span>
+        {[1, 1.25, 1.5].map((s) => (
+          <button key={s} onClick={() => setSpeed(s)} aria-pressed={speed === s} className={seg(speed === s)}>{s === 1 ? "רגיל" : `${s}x`}</button>
+        ))}
       </div>
       {voiceOn && (
         <div className="mt-2 flex items-center justify-center gap-1 rounded-xl bg-slate-100 p-1 text-center">
