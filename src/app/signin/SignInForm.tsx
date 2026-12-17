@@ -9,7 +9,7 @@ export function SignInForm() {
   const [state, action, pending] = useActionState<FormState, FormData>(signIn, {});
 
   return (
-    <form action={action} className="flex flex-col gap-5">
+    <form action={action} onSubmit={() => sessionStorage.removeItem("nm_uid")} className="flex flex-col gap-5">
       <input name="login" required dir="ltr" placeholder="אימייל או שם משתמש" defaultValue={state.values?.login} autoComplete="username" className={`${inputClass} text-start`} />
       <input name="password" type="password" required dir="ltr" placeholder="סיסמה" autoComplete="current-password" className={`${inputClass} text-start`} />
       {state.error && (

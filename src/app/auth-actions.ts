@@ -1,7 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { createSession, destroySession, switchToAccount, hashPassword, verifyPassword } from "@/lib/auth";
+import { createSession, destroySession, switchToAccount, ensureAccount, hashPassword, verifyPassword } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { isGender } from "@/lib/gender";
 
@@ -79,4 +79,8 @@ export async function signOut() {
 export async function switchAccount(id: number) {
   await switchToAccount(id);
   redirect("/home");
+}
+
+export async function ensureAccountAction(id: number) {
+  return ensureAccount(id);
 }

@@ -3,6 +3,7 @@ import { signOut, switchAccount } from "@/app/auth-actions";
 import { NearMeLogo } from "@/components/nearme";
 import { otherAccounts, type CurrentUser } from "@/lib/auth";
 import { g } from "@/lib/gender";
+import { TabIdentity } from "@/components/TabIdentity";
 import { MenuDrawer, type MenuItem } from "@/components/MenuDrawer";
 import { getNotifications } from "@/lib/notifications";
 import { kmLabel } from "@/lib/geo";
@@ -98,6 +99,7 @@ export async function AppHeader({ user }: { user: CurrentUser }) {
   ];
   return (
     <header className="flex items-center justify-between gap-3 px-6 py-5">
+      <TabIdentity userId={user.id} />
       <NearMeLogo />
       <nav aria-label="ניווט ראשי" className="flex items-center gap-1 text-base font-semibold">
         <Link href="/home" className={`${link} hidden sm:inline-flex`}>בית</Link>

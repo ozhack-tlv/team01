@@ -138,3 +138,12 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
     onboarded: Boolean(r.onboarded),
   };
 }
+
+// Per-window identity: a window asks to be the given account. Returns what happened.
+export async function ensureAccount(id: number): Promise<"same" | "changed" | "invalid"> {
+  const store = await cookies();
+  const saved = readAccounts(store.get(ACCOUNTS)?.value).find((x) => x.id === id);
+  if (!saved) return "invalid";
+  if (store.get(COOKIE)?.value === saved.t) return "same";
+  return (await switchToAccount(id)) ? "changed" : "invalid";
+}

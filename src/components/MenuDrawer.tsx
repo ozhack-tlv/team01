@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { TAB_KEY } from "@/components/TabIdentity";
 
 export type MenuItem = { href: string; label: string; icon: string; badge?: number };
 
@@ -56,7 +57,7 @@ export function MenuDrawer({ items, name, signOut, others, switchAccount }: { it
             <div className="mt-3 border-t border-slate-200 pt-3">
               <p className="px-3 pb-1 text-sm font-bold text-slate-500">החלפת משתמש</p>
               {others.map((o) => (
-                <form key={o.id} action={switchAccount.bind(null, o.id)}>
+                <form key={o.id} action={switchAccount.bind(null, o.id)} onSubmit={() => sessionStorage.setItem(TAB_KEY, String(o.id))}>
                   <button className="flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-start text-lg font-semibold text-slate-700 hover:bg-violet-50">
                     <span className="w-7 text-center text-xl" aria-hidden>{o.role === "provider" ? "🧑‍🏫" : "🎓"}</span>
                     <span className="flex-1">{o.name} <span className="text-sm font-normal text-slate-500">({o.role === "provider" ? "נותן שירות" : "לקוח"})</span></span>
@@ -68,7 +69,7 @@ export function MenuDrawer({ items, name, signOut, others, switchAccount }: { it
                 <span>הוספת משתמש נוסף</span>
               </Link>
             </div>
-            <form action={signOut} className="mt-auto pt-4">
+            <form action={signOut} onSubmit={() => sessionStorage.removeItem(TAB_KEY)} className="mt-auto pt-4">
               <button className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-lg font-semibold text-slate-700 hover:bg-slate-50">יציאה</button>
             </form>
           </div>

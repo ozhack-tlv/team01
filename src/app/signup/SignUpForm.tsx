@@ -15,7 +15,7 @@ export function SignUpForm() {
   const v = state.values ?? {};
 
   return (
-    <form action={action} className="flex flex-col gap-6">
+    <form action={action} onSubmit={() => sessionStorage.removeItem("nm_uid")} className="flex flex-col gap-6">
       <fieldset className="flex flex-col gap-3">
         <legend className="mb-3 font-semibold">מי אתם?</legend>
         <div className="grid gap-3 sm:grid-cols-2">
