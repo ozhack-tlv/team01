@@ -89,7 +89,7 @@ async function ProfileContent({ params }: { params: Promise<{ id: string }> }) {
   if (!p) notFound();
   const reviews = await listReviews(p.id);
   const video = await getVideo(p.id);
-  const match = user.role === "customer" ? matchFor(await getAnswers(user.id), p.a, p.trust, p.avgRating, p.reviewCount) : null;
+  const match = user.role === "customer" ? matchFor(await getAnswers(user.id), p.a, p.trust, p.avgRating, p.reviewCount, p.gender) : null;
 
   const profession = str(p.a, "profession");
   const cat = categoryById(profession);

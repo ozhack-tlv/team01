@@ -3,9 +3,10 @@ import { Suspense } from "react";
 import { btnPrimary, inputClass, Shell } from "@/components/nearme";
 import { AppHeader, ProviderCard, providerText } from "@/components/providers";
 import { requireUser } from "@/lib/auth";
+import { distanceKm } from "@/lib/geo";
 import { matchFor } from "@/lib/match";
 import { getAnswers, listProviders } from "@/lib/providers";
-import { categories, categoryById, days, list, str } from "@/lib/survey";
+import { categories, categoryById, days, list, str, teachingStyles } from "@/lib/survey";
 
 const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
 
@@ -30,19 +31,36 @@ async function SearchContent({ searchParams }: { searchParams: Promise<Record<st
   const maxPrice = Number(first(sp.maxPrice));
   const sort = first(sp.sort);
   const minRating = Number(first(sp.minRating)) || 0;
+  const gender = first(sp.gender);
+  const maxKm = Number(first(sp.maxKm)) || 0;
+  const minMatch = Number(first(sp.minMatch)) || 0;
+  const style = first(sp.style);
+  const verifiedOnly = first(sp.verified) === "1";
+  const onlyMine = first(sp.me) === "1";
 
   const all = await listProviders();
   const mine = user.role === "customer" ? await getAnswers(user.id) : {};
-  const matches = new Map(all.map((p) => [p.id, matchFor(mine, p.a, p.trust, p.avgRating, p.reviewCount)]));
+  const myCity = str(mine, "city");
+  const myHood = str(mine, "neighborhood");
+  const matches = new Map(all.map((p) => [p.id, matchFor(mine, p.a, p.trust, p.avgRating, p.reviewCount, p.gender)]));
+  const km = new Map(all.map((p) => [p.id, myCity ? distanceKm(myCity, myHood, str(p.a, "city"), str(p.a, "neighborhood")) : null]));
   const hasMatches = [...matches.values()].some(Boolean);
+
   const results = all
+    .filter((p) => !onlyMine || matches.get(p.id))
     .filter((p) => !q || q.split(/\s+/).every((w) => providerText(p).includes(w)))
     .filter((p) => !category || str(p.a, "profession") === category)
     .filter((p) => !city || `${str(p.a, "city")} ${str(p.a, "neighborhood")} ${str(p.a, "workArea")}`.toLowerCase().includes(city))
     .filter((p) => !mode || str(p.a, "mode") === mode || str(p.a, "mode") === "שניהם")
     .filter((p) => !day || list(p.a, "days").includes(day))
     .filter((p) => !maxPrice || Number(str(p.a, "price")) <= maxPrice)
-    .filter((p) => !minRating || p.avgRating >= minRating);
+    .filter((p) => !minRating || p.avgRating >= minRating)
+    .filter((p) => !gender || p.gender === gender)
+    .filter((p) => !maxKm || (km.get(p.id) ?? Infinity) <= maxKm)
+    .filter((p) => !minMatch || (matches.get(p.id)?.percent ?? 0) >= minMatch)
+    .filter((p) => !style || list(p.a, "teachers.style").includes(style))
+    .filter((p) => !verifiedOnly || p.verified);
+
   // Customers see the best matches first unless they pick another order.
   if (sort === "match" || (sort === "" && hasMatches)) {
     results.sort((a, b) => (matches.get(b.id)?.percent ?? 0) - (matches.get(a.id)?.percent ?? 0));
@@ -50,58 +68,110 @@ async function SearchContent({ searchParams }: { searchParams: Promise<Record<st
   if (sort === "price") results.sort((a, b) => Number(str(a.a, "price")) - Number(str(b.a, "price")));
   if (sort === "rating") results.sort((a, b) => b.avgRating - a.avgRating || b.reviewCount - a.reviewCount);
   if (sort === "trust") results.sort((a, b) => b.trust.score - a.trust.score);
+  if (sort === "distance") results.sort((a, b) => (km.get(a.id) ?? 999) - (km.get(b.id) ?? 999));
 
   const cat = categoryById(category);
-  const filtered = Boolean(q || category || city || mode || day || maxPrice || minRating);
+  const advanced = Boolean(gender || maxKm || minMatch || style || verifiedOnly);
+  const filtered = Boolean(q || category || city || mode || day || maxPrice || minRating || advanced);
+  const mineChosen = hasMatches;
 
   return (
     <>
       <AppHeader user={user} />
       <main className="mx-auto w-full max-w-6xl flex-1 px-6 pb-16 pt-4">
-        <h1 className="text-3xl font-extrabold sm:text-4xl">{cat ? `${cat.emoji} ${cat.label}` : "חיפוש נותני שירות"}</h1>
+        <h1 className="text-3xl font-extrabold sm:text-4xl">
+          {cat ? `${cat.emoji} ${cat.label}` : onlyMine ? "המתאימים לכם ✨" : "חיפוש נותני שירות"}
+        </h1>
+        {mineChosen && !onlyMine && !category && (
+          <Link href="/search?me=1" className="mt-2 inline-block text-sm font-semibold text-violet-600 hover:underline">הצג רק את התחומים שבחרתי ←</Link>
+        )}
+        {onlyMine && (
+          <Link href="/search" className="mt-2 inline-block text-sm font-semibold text-violet-600 hover:underline">הצג את כל התחומים ←</Link>
+        )}
 
-        <form className="mt-6 grid gap-3 rounded-3xl border border-white bg-white/80 p-5 shadow-lg shadow-violet-500/5 sm:grid-cols-2 lg:grid-cols-4">
-          <input name="q" defaultValue={first(sp.q)} placeholder="מה מחפשים?" className={`${inputClass} sm:col-span-2 lg:col-span-4`} />
-          <select name="category" defaultValue={category} className={inputClass}>
-            <option value="">כל הקטגוריות</option>
-            {categories.map((c) => (
-              <option key={c.id} value={c.id}>{c.emoji} {c.label}</option>
-            ))}
-          </select>
-          <input name="city" defaultValue={first(sp.city)} placeholder="עיר או שכונה" className={inputClass} />
-          <input name="maxPrice" type="number" min={0} defaultValue={maxPrice || ""} placeholder="מחיר מקסימלי לשעה (₪)" className={inputClass} />
-          <select name="mode" defaultValue={mode} className={inputClass}>
-            <option value="">אונליין או פיזי</option>
-            <option value="אונליין">אונליין</option>
-            <option value="פיזי">פיזי</option>
-          </select>
-          <select name="day" defaultValue={day} className={inputClass}>
-            <option value="">כל יום</option>
-            {days.map((d) => (
-              <option key={d} value={d}>{d}</option>
-            ))}
-          </select>
-          <select name="minRating" defaultValue={minRating ? String(minRating) : ""} className={inputClass}>
-            <option value="">כל הדירוגים</option>
-            <option value="4.5">★ 4.5 ומעלה</option>
-            <option value="4">★ 4 ומעלה</option>
-            <option value="3">★ 3 ומעלה</option>
-          </select>
-          <select name="sort" defaultValue={sort} className={inputClass}>
-            <option value="">{hasMatches ? "התאמה אליי" : "הכי חדשים"}</option>
-            {hasMatches && <option value="new">הכי חדשים</option>}
-            <option value="rating">דירוג גבוה</option>
-            <option value="trust">ציון אמון גבוה</option>
-            <option value="price">מחיר: מהזול ליקר</option>
-          </select>
-          <div className="flex gap-3 sm:col-span-2 lg:col-span-1">
-            <button className={`${btnPrimary} flex-1 py-3.5`}>חיפוש</button>
-            {filtered && (
-              <Link href="/search" className="inline-flex items-center rounded-2xl px-4 font-semibold text-slate-500 hover:text-slate-800">
-                ניקוי
-              </Link>
-            )}
+        <form className="mt-6 flex flex-col gap-3 rounded-3xl border border-white bg-white/80 p-5 shadow-lg shadow-violet-500/5">
+          {onlyMine && <input type="hidden" name="me" value="1" />}
+          <input name="q" defaultValue={first(sp.q)} placeholder="מה מחפשים?" className={inputClass} />
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <select name="category" defaultValue={category} className={inputClass}>
+              <option value="">כל הקטגוריות</option>
+              {categories.map((c) => (
+                <option key={c.id} value={c.id}>{c.emoji} {c.label}</option>
+              ))}
+            </select>
+            <input name="city" defaultValue={first(sp.city)} placeholder="עיר או שכונה" className={inputClass} />
+            <input name="maxPrice" type="number" min={0} defaultValue={maxPrice || ""} placeholder="מחיר מקסימלי לשעה (₪)" className={inputClass} />
+            <select name="mode" defaultValue={mode} className={inputClass}>
+              <option value="">אונליין או פיזי</option>
+              <option value="אונליין">אונליין</option>
+              <option value="פיזי">פיזי</option>
+            </select>
+            <select name="day" defaultValue={day} className={inputClass}>
+              <option value="">כל יום</option>
+              {days.map((d) => (
+                <option key={d} value={d}>{d}</option>
+              ))}
+            </select>
+            <select name="minRating" defaultValue={minRating ? String(minRating) : ""} className={inputClass}>
+              <option value="">כל הדירוגים</option>
+              <option value="4.5">★ 4.5 ומעלה</option>
+              <option value="4">★ 4 ומעלה</option>
+              <option value="3">★ 3 ומעלה</option>
+            </select>
+            <select name="sort" defaultValue={sort} className={inputClass}>
+              <option value="">{hasMatches ? "מיון: התאמה אליי" : "מיון: הכי חדשים"}</option>
+              {hasMatches && <option value="new">הכי חדשים</option>}
+              {myCity && <option value="distance">הכי קרוב אליי</option>}
+              <option value="rating">דירוג גבוה</option>
+              <option value="trust">ציון אמון גבוה</option>
+              <option value="price">מחיר: מהזול ליקר</option>
+            </select>
+            <button className={`${btnPrimary} py-3.5`}>חיפוש</button>
           </div>
+
+          <details open={advanced} className="rounded-2xl bg-slate-50/80 p-4">
+            <summary className="cursor-pointer font-semibold text-violet-700">סינון מתקדם</summary>
+            <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <select name="gender" defaultValue={gender} className={inputClass}>
+                <option value="">מגדר נותן השירות</option>
+                <option value="male">גבר</option>
+                <option value="female">אישה</option>
+              </select>
+              {myCity && (
+                <select name="maxKm" defaultValue={maxKm ? String(maxKm) : ""} className={inputClass}>
+                  <option value="">כל מרחק</option>
+                  <option value="1">באותה שכונה</option>
+                  <option value="5">עד 5 ק״מ</option>
+                  <option value="10">עד 10 ק״מ</option>
+                  <option value="25">עד 25 ק״מ</option>
+                  <option value="50">עד 50 ק״מ</option>
+                </select>
+              )}
+              {hasMatches && (
+                <select name="minMatch" defaultValue={minMatch ? String(minMatch) : ""} className={inputClass}>
+                  <option value="">כל אחוזי ההתאמה</option>
+                  <option value="60">התאמה 60% ומעלה</option>
+                  <option value="70">התאמה 70% ומעלה</option>
+                  <option value="80">התאמה 80% ומעלה</option>
+                  <option value="90">התאמה 90% ומעלה</option>
+                </select>
+              )}
+              <select name="style" defaultValue={style} className={inputClass}>
+                <option value="">סגנון הוראה</option>
+                {teachingStyles.map((s) => (
+                  <option key={s} value={s}>{s}</option>
+                ))}
+              </select>
+              <label className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3.5">
+                <input type="checkbox" name="verified" value="1" defaultChecked={verifiedOnly} className="h-5 w-5 accent-violet-600" />
+                <span>מאומתים בלבד ✔</span>
+              </label>
+            </div>
+          </details>
+
+          {filtered && (
+            <Link href={onlyMine ? "/search?me=1" : "/search"} className="w-fit text-sm font-semibold text-slate-500 hover:text-slate-800">ניקוי כל הסינונים</Link>
+          )}
         </form>
 
         <p className="mt-6 text-slate-500">
@@ -119,7 +189,7 @@ async function SearchContent({ searchParams }: { searchParams: Promise<Record<st
         ) : (
           <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {results.map((p) => (
-              <ProviderCard key={p.id} p={p} match={matches.get(p.id)} />
+              <ProviderCard key={p.id} p={p} match={matches.get(p.id)} km={km.get(p.id)} />
             ))}
           </div>
         )}

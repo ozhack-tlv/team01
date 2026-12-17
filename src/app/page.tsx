@@ -14,7 +14,7 @@ export default function Home() {
           <NearMeLogo size="xl" />
         </div>
         <h1 className="mt-10 max-w-2xl animate-fade-up text-3xl font-bold leading-tight text-slate-800 [animation-delay:120ms] sm:text-5xl">
-          ברוכים הבאים ל-NearMe+
+          ברוכים הבאים ל־<bdi dir="ltr">NearMe+</bdi>
         </h1>
         <p className="mt-5 max-w-xl animate-fade-up text-lg text-slate-500 [animation-delay:220ms] sm:text-xl">
           כל מי שאתם צריכים, במרחק הליכה. מורים, מאמנים ועוזרים מהשכונה שלכם, במקום אחד.

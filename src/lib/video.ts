@@ -12,7 +12,7 @@ export const themes = {
 export type ThemeKey = keyof typeof themes;
 export const isTheme = (t: string): t is ThemeKey => t in themes;
 
-export type Scene = { title: string; text: string; emoji: string; seconds: number; big?: string };
+export type Scene = { title: string; text: string; emoji: string; seconds: number; big?: string; say?: string };
 
 export type VideoScript = {
   name: string;
@@ -20,6 +20,8 @@ export type VideoScript = {
   theme: ThemeKey;
   voice: Gender;
   scenes: Scene[];
+  cta?: string; // text of the button on the last scene
+  intro?: "logo"; // first scene shows the NearMe+ logo instead of an avatar
 };
 
 export type VideoInput = {
@@ -90,6 +92,7 @@ export function sanitizeScript(raw: unknown): VideoScript | null {
       emoji: s.emoji.slice(0, 8),
       seconds: Math.min(12, Math.max(2, Number(s.seconds) || 4)),
       ...(typeof s.big === "string" && s.big ? { big: s.big.slice(0, 12) } : {}),
+      ...(typeof s.say === "string" && s.say ? { say: s.say.slice(0, 200) } : {}),
     });
   }
   if (!scenes.length) return null;
@@ -99,5 +102,27 @@ export function sanitizeScript(raw: unknown): VideoScript | null {
     theme: r.theme,
     voice: r.voice === "male" ? "male" : "female",
     scenes,
+    ...(typeof r.cta === "string" && r.cta ? { cta: r.cta.slice(0, 24) } : {}),
+    ...(r.intro === "logo" ? { intro: "logo" as const } : {}),
   };
 }
+
+// The fixed explainer ad of the site itself (shown on the home page). Neutral plural Hebrew.
+export const siteAd: VideoScript = {
+  name: "",
+  profession: "",
+  theme: "ocean",
+  voice: "female",
+  intro: "logo",
+  cta: "הצטרפו עכשיו ←",
+  scenes: [
+    { title: "ברוכים הבאים", text: "ברוכים הבאים ל-NearMe+!", say: "ברוכים הבאים לניר מי פלוס!", emoji: "📍", seconds: 3 },
+    { title: "מה זה?", text: "מורים, מאמנים, בייביסיטרים וצלמים, הכול במקום אחד.", emoji: "🧩", seconds: 4.5 },
+    { title: "נרשמים בדקה", text: "עונים על כמה שאלות קצרות ומקבלים התאמה אישית.", emoji: "📝", seconds: 4.5 },
+    { title: "מחפשים ומסננים", text: "מחפשים לפי תחום, מחיר ומרחק, ורואים אחוז התאמה.", emoji: "🔍", seconds: 4.5 },
+    { title: "קובעים בלחיצה", text: "קובעים שיעור בלחיצה אחת, ואחרי זה משאירים ביקורת.", emoji: "📅", seconds: 4.5 },
+    { title: "אפשר לסמוך", text: "ציון אמון, ביקורות אמיתיות ותג אימות לכל נותן שירות.", emoji: "🛡️", seconds: 4.5 },
+    { title: "סרטון משלהם", text: "ונותני השירות יוצרים לעצמם סרטון פרסומת בלחיצת כפתור.", emoji: "🎬", seconds: 4.5 },
+    { title: "הצטרפו אלינו", text: "הצטרפו עכשיו ל-NearMe+.", say: "הצטרפו עכשיו לניר מי פלוס.", emoji: "🚀", seconds: 3 },
+  ],
+};

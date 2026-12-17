@@ -101,6 +101,26 @@ function visual(ctx: CanvasRenderingContext2D, th: Theme, script: VideoScript, i
   const last = idx === script.scenes.length - 1;
   const pop = back(lt / 0.8);
 
+  if (idx === 0 && script.intro === "logo") {
+    ctx.save();
+    ctx.translate(cx, 400 + Math.sin(time * 1.6) * 6);
+    ctx.scale(pop, pop);
+    ctx.fillStyle = "#fff";
+    ctx.shadowColor = "rgba(0,0,0,0.3)";
+    ctx.shadowBlur = 40;
+    ctx.beginPath();
+    ctx.roundRect(-130, -130, 260, 260, 70);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = th.via;
+    ctx.direction = "ltr";
+    ctx.font = "800 190px Heebo, sans-serif";
+    ctx.fillText("N+", 0, 66);
+    ctx.direction = "rtl";
+    ctx.restore();
+    return;
+  }
+
   if (idx === 0) {
     // Intro: avatar with pulsing rings.
     for (let k = 0; k < 2; k++) {
@@ -171,7 +191,7 @@ function visual(ctx: CanvasRenderingContext2D, th: Theme, script: VideoScript, i
     ctx.shadowBlur = 0;
     ctx.fillStyle = th.via;
     ctx.font = "800 62px Heebo, sans-serif";
-    ctx.fillText("קבעו שיעור ←", 0, 22);
+    ctx.fillText(script.cta ?? "קבעו שיעור ←", 0, 22, 440);
     ctx.restore();
     ctx.font = "120px 'Segoe UI Emoji', 'Apple Color Emoji', sans-serif";
     ctx.fillText(scene.emoji, cx, 300 + Math.sin(time * 2.5) * 10);
@@ -271,7 +291,7 @@ function draw(ctx: CanvasRenderingContext2D, script: VideoScript, starts: number
   ctx.stroke();
 
   let current: number;
-  if (charPos !== null) current = starts2.filter((s) => s <= charPos).length - 1;
+  if (charPos !== null && !scene.say && !/[A-Za-z]/.test(scene.text)) current = starts2.filter((s) => s <= charPos).length - 1;
   else current = Math.floor(ease(p / 0.92) * words.length);
   current = Math.min(current, words.length - 1);
 
@@ -291,7 +311,10 @@ function draw(ctx: CanvasRenderingContext2D, script: VideoScript, starts: number
       }
       ctx.textAlign = "right";
       ctx.fillStyle = wi === current ? "#2a1458" : wi < current ? "#ffffff" : "rgba(255,255,255,0.5)";
-      ctx.fillText(w, right, baseY);
+      ctx.direction = /^[A-Za-z]/.test(w) ? "ltr" : "rtl";
+      ctx.textAlign = ctx.direction === "ltr" ? "left" : "right";
+      ctx.fillText(w, ctx.direction === "ltr" ? right - widths[k] : right, baseY);
+      ctx.direction = "rtl";
       right -= widths[k] + space;
       wi++;
     });
@@ -303,7 +326,7 @@ function draw(ctx: CanvasRenderingContext2D, script: VideoScript, starts: number
   // Footer: name and a segmented progress bar (one segment per scene).
   ctx.fillStyle = "rgba(255,255,255,0.9)";
   ctx.font = "600 30px Heebo, sans-serif";
-  ctx.fillText(`${script.name} · ${script.profession}`, W / 2, 1182);
+  if (script.name || script.profession) ctx.fillText(`${script.name} · ${script.profession}`, W / 2, 1182);
   const total = starts[starts.length - 1] + script.scenes[script.scenes.length - 1].seconds;
   const barLeft = 60;
   const barWidth = W - 120;
@@ -322,6 +345,12 @@ function draw(ctx: CanvasRenderingContext2D, script: VideoScript, starts: number
       ctx.fill();
     }
   });
+
+  // Swipe-in flash at the start of each scene.
+  if (lt < 0.35) {
+    ctx.fillStyle = `rgba(255,255,255,${0.35 * (1 - lt / 0.35)})`;
+    ctx.fillRect(0, 0, W, H);
+  }
 
   // Soft vignette.
   const vg = ctx.createRadialGradient(W / 2, H / 2, 380, W / 2, H / 2, 880);
@@ -396,7 +425,7 @@ export function AdPlayer({ script }: { script: VideoScript }) {
           u.lang = "he-IL";
           if (voice) u.voice = voice;
           const endsSentence = /[.!?]$/.test(m[0].trim());
-          u.rate = 1.12 + (i % 2) * 0.04;
+          u.rate = 1.2 + (i % 2) * 0.04;
           u.pitch = pitch * (endsSentence ? 0.97 : 1.03);
           const offset = m.index ?? 0;
           u.onboundary = (e) => {
@@ -434,7 +463,7 @@ export function AdPlayer({ script }: { script: VideoScript }) {
       if (idx !== k.scene) {
         k.scene = idx;
         k.sceneReal = now;
-        if (voiceActive) speak(script.scenes[idx].text);
+        if (voiceActive) speak(script.scenes[idx].say ?? script.scenes[idx].text.replace(/NearMe\+?/gi, "ניר מי פלוס"));
         else k.speechDone = true;
       }
 

@@ -71,7 +71,8 @@ const levels = ["מתחיל", "בינוני", "מתקדם"];
 const school = ["חטיבה", "תיכון", "בגרות 5 יחידות", "אקדמי"];
 const subjects = ["מתמטיקה", "אנגלית", "פיזיקה", "כימיה", "ביולוגיה", "מדעי המחשב", "עברית וספרות", "היסטוריה", "אחר"];
 const langs = ["Python", "Java", "C#", "JavaScript", "פיתוח אתרים", "אחר"];
-const yearsExp = ["ללא ניסיון", "עד שנה", "1–3 שנים", "3 שנים ומעלה"];
+export const teachingStyles = ["הסבר מסודר עם דוגמאות", "המון תרגול", "שיחה ושאלות", "קצב מהיר ותמציתי"];
+const yearsExp =["ללא ניסיון", "עד שנה", "1–3 שנים", "3 שנים ומעלה"];
 
 // Questions that depend on the category. c = customer (what I need), p = provider (what I offer).
 const perCategory: Record<string, { c: Question[]; p: Question[] }> = {
@@ -79,9 +80,10 @@ const perCategory: Record<string, { c: Question[]; p: Question[] }> = {
     c: [
       multi("subjects", "באילו מקצועות אתם צריכים עזרה?", subjects),
       single("level", "מה הרמה?", school),
-      single("style", "איך הכי נוח לכם ללמוד?", ["הסבר מסודר עם דוגמאות", "המון תרגול", "שיחה ושאלות", "קצב מהיר ותמציתי"]),
+      single("style", "איך הכי נוח לכם ללמוד?", teachingStyles),
     ],
     p: [
+      multi("style", "איך אתם מלמדים?", teachingStyles, false),
       multi("subjects", "אילו מקצועות אתם מלמדים?", subjects),
       multi("levels", "באיזו רמה?", school),
       text("achievement", "מה הציון או היחידות שלכם בעצמכם?", "למשל: מתמטיקה 5 יחידות, ציון 95"),
@@ -326,15 +328,14 @@ export function stepsFor(role: Role, answers: Answers): Step[] {
         id: "budget",
         emoji: "💰",
         title: "תקציב",
-        questions: [single("budget", "כמה אתם מוכנים לשלם לשעה?", ["עד 50 ₪", "50–100 ₪", "100–150 ₪", "מעל 150 ₪", "עדיין לא יודעים"])],
+        questions: [single("budget", "כמה אתם מוכנים לשלם לשעה?", ["עד 50 ₪", "50 עד 100 ₪", "100 עד 150 ₪", "מעל 150 ₪", "עדיין לא יודעים"])],
       },
       {
         id: "interests",
         emoji: "🎯",
-        title: "קצת על האישיות והזמן שלכם",
-        subtitle: "נשתמש בזה כדי לחשב התאמה",
+        title: "מתי נוח לכם?",
+        subtitle: "נציג קודם את מי שפנוי בזמנים שלכם",
         questions: [
-          multi("hobbies", "מה אתם אוהבים לעשות?", ["ספורט", "מוזיקה", "קריאה", "משחקי מחשב", "אומנות", "בישול", "טיולים", "צילום"], false),
           multi("days", "באילו ימים אתם פנויים?", days),
           single("hours", "באילו שעות?", hours),
         ],

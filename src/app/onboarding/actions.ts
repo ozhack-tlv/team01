@@ -30,5 +30,6 @@ export async function saveSurvey(answersJson: string) {
     insert into profiles (user_id, answers)
     values (${user.id}, ${JSON.stringify(answers)}::jsonb)
     on conflict (user_id) do update set answers = excluded.answers, completed_at = now()`;
-  redirect("/home");
+  // Customers land on their matches (with all the filters); providers on the home page.
+  redirect(user.role === "customer" && Array.isArray(answers.categories) && answers.categories.length ? "/search?me=1" : "/home");
 }

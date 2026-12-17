@@ -3,6 +3,7 @@ import { signOut } from "@/app/auth-actions";
 import { btnGhost, NearMeLogo } from "@/components/nearme";
 import type { CurrentUser } from "@/lib/auth";
 import { g } from "@/lib/gender";
+import { kmLabel } from "@/lib/geo";
 import { pendingCountFor } from "@/lib/bookings";
 import type { Match } from "@/lib/match";
 import type { Provider } from "@/lib/providers";
@@ -91,7 +92,7 @@ export function MatchBadge({ percent }: { percent: number }) {
   );
 }
 
-export function ProviderCard({ p, match }: { p: Provider; match?: Match | null }) {
+export function ProviderCard({ p, match, km }: { p: Provider; match?: Match | null; km?: number | null }) {
   const cat = categoryById(str(p.a, "profession"));
   const price = str(p.a, "price");
   const place = [str(p.a, "city"), str(p.a, "neighborhood")].filter(Boolean).join(", ");
@@ -129,6 +130,7 @@ export function ProviderCard({ p, match }: { p: Provider; match?: Match | null }
       <p className="line-clamp-2 min-h-12 text-slate-600">{str(p.a, "bio") || "אין עדיין תיאור."}</p>
       <div className="flex flex-wrap items-center gap-2 text-sm">
         {place && <span className="rounded-full bg-slate-100 px-3 py-1 text-slate-600">📍 {place}</span>}
+        {km !== null && km !== undefined && <span className="rounded-full bg-emerald-50 px-3 py-1 text-emerald-700">{kmLabel(km)}</span>}
         {str(p.a, "mode") && <span className="rounded-full bg-slate-100 px-3 py-1 text-slate-600">{str(p.a, "mode")}</span>}
         {price && <span className="ms-auto font-bold text-slate-900">₪{price} <span className="font-normal text-slate-500">לשעה</span></span>}
       </div>
