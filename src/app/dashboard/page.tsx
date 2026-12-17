@@ -5,6 +5,7 @@ import { AppHeader } from "@/components/providers";
 import { requireUser } from "@/lib/auth";
 import { listBookings, todayIsrael } from "@/lib/bookings";
 import { getProvider } from "@/lib/providers";
+import { DoneForm } from "@/app/homework/forms";
 import { listHomework } from "@/lib/homework";
 import { categoryById, str } from "@/lib/survey";
 
@@ -61,6 +62,11 @@ async function Content() {
     rows.push(...realUpcoming);
     hwAvg = hwAvg ?? (isProvider ? 2.8 : null);
   }
+  const sampleHomework = [
+    { title: "תרגילי משוואות עמוד 42", who: isProvider ? "נועה כהן" : "דנה אלון", due: "להגשה בעוד יומיים", done: false, level: 0 },
+    { title: "סיכום פרק 3 והכנה לבוחן", who: isProvider ? "איתי לוי" : "דנה אלון", due: "הוגש בשבוע שעבר", done: true, level: 4 },
+    { title: "10 שאלות חזרה", who: isProvider ? "מיה רוזן" : "אורי ביטון", due: "הוגש לפני שבועיים", done: true, level: 2 },
+  ];
   const done = rows.filter((r) => r.status === "completed");
   const upcoming = rows.filter((r) => r.status === "upcoming").sort((a, b) => a.date.localeCompare(b.date));
   const money = done.reduce((n, r) => n + r.amount, 0);
@@ -159,6 +165,52 @@ async function Content() {
               </tbody>
             </table>
           </div>
+        </section>
+
+        <section className="mt-8">
+          <div className="flex items-end justify-between gap-3">
+            <h2 className="text-xl font-bold">📚 שיעורי בית</h2>
+            <Link href="/homework" className="font-semibold text-violet-600 hover:underline">לכל המשימות ←</Link>
+          </div>
+          <div className="mt-3 flex flex-col gap-3">
+            {homework.length > 0
+              ? homework.slice(0, 4).map((h) => (
+                  <article key={h.id} className="rounded-3xl border border-white bg-white/80 p-4 shadow">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <p className="font-bold">{h.title}</p>
+                        <p className="text-sm text-slate-500">{isProvider ? `לתלמיד: ${h.studentName}` : `ממורה: ${h.providerName}`}{h.dueDate ? ` · עד ${h.dueDate}` : ""}</p>
+                      </div>
+                      <span className={`rounded-full px-3 py-1 text-sm font-semibold ${h.doneAt ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-700"}`}>
+                        {h.doneAt ? `הושלם · קושי ${h.difficulty}/5` : "ממתין"}
+                      </span>
+                    </div>
+                    {!isProvider && !h.doneAt && <DoneForm id={h.id} />}
+                  </article>
+                ))
+              : sampleHomework.map((h, i) => (
+                  <article key={i} className="rounded-3xl border border-white bg-white/80 p-4 shadow">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <p className="font-bold">{h.title}</p>
+                        <p className="text-sm text-slate-500">{isProvider ? `לתלמיד: ${h.who}` : `ממורה: ${h.who}`} · {h.due}</p>
+                      </div>
+                      <span className={`rounded-full px-3 py-1 text-sm font-semibold ${h.done ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-700"}`}>
+                        {h.done ? `הושלם · קושי ${h.level}/5` : "ממתין"}
+                      </span>
+                    </div>
+                    {!h.done && !isProvider && (
+                      <div className="mt-3 flex items-center gap-2 text-sm text-slate-500" aria-hidden>
+                        כמה היה קשה?
+                        {[1, 2, 3, 4, 5].map((n) => (
+                          <span key={n} className="grid h-9 w-9 place-items-center rounded-xl border border-slate-200 bg-white font-bold">{n}</span>
+                        ))}
+                      </div>
+                    )}
+                  </article>
+                ))}
+          </div>
+          {homework.length === 0 && <p className="mt-2 text-sm text-slate-500">דוגמה להמחשה. משימות אמיתיות יופיעו כאן כשמורה ייתן שיעורי בית.</p>}
         </section>
 
         <section className="mt-8">

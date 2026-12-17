@@ -101,6 +101,39 @@ function visual(ctx: CanvasRenderingContext2D, th: Theme, script: VideoScript, i
   const last = idx === script.scenes.length - 1;
   const pop = back(lt / 0.8);
 
+  if (scene.montage?.length) {
+    // Fast collage of all the screenshots: three tilted cards that keep cycling.
+    const n = scene.montage.length;
+    const cycle = Math.floor(lt * 1.5);
+    const t = (lt * 1.5) % 1;
+    [2, 0, 1].forEach((k) => {
+      const im = imgs.get(scene.montage![(cycle + k) % n]);
+      if (!im || !im.naturalWidth) return;
+      const x = (k - 1) * 175;
+      const rot = (k - 1) * 0.13 + Math.sin(time + k) * 0.01;
+      const lift = k === 1 ? ease(t) * -10 : 0;
+      ctx.save();
+      ctx.translate(cx + x, 400 + Math.abs(k - 1) * 22 + lift);
+      ctx.rotate(rot);
+      const sc = k === 1 ? 0.92 + 0.08 * pop : 0.82;
+      ctx.scale(sc, sc);
+      ctx.shadowColor = "rgba(0,0,0,0.45)";
+      ctx.shadowBlur = 40;
+      ctx.fillStyle = "#fff";
+      ctx.beginPath();
+      ctx.roundRect(-150, -230, 300, 460, 30);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.beginPath();
+      ctx.roundRect(-142, -222, 284, 444, 24);
+      ctx.clip();
+      const s2 = 284 / im.naturalWidth;
+      ctx.drawImage(im, -142, -222, 284, im.naturalHeight * s2);
+      ctx.restore();
+    });
+    return;
+  }
+
   const shot = scene.shot ? imgs.get(scene.shot) : undefined;
   if (shot && shot.naturalWidth && idx > 0 && !last) {
     // Real screenshot of the site in a floating card, slowly panning.
@@ -457,7 +490,7 @@ export function AdPlayer({ script }: { script: VideoScript }) {
           const u = new SpeechSynthesisUtterance(m[0]);
           u.lang = "he-IL";
           if (voice) u.voice = voice;
-          u.rate = natural ? 0.97 : 0.9;
+          u.rate = natural ? 0.92 : 0.85;
           u.pitch = pitch;
           const offset = m.index ?? 0;
           u.onboundary = (e) => {
@@ -541,11 +574,12 @@ export function AdPlayer({ script }: { script: VideoScript }) {
     let alive = true;
     const k = clock.current;
     script.scenes.forEach((s) => {
-      if (s.shot && !imgs.current.has(s.shot)) {
+      for (const src of [...(s.shot ? [s.shot] : []), ...(s.montage ?? [])]) {
+        if (imgs.current.has(src)) continue;
         const im = new Image();
         im.onload = () => alive && render();
-        im.src = s.shot;
-        imgs.current.set(s.shot, im);
+        im.src = src;
+        imgs.current.set(src, im);
       }
     });
     document.fonts?.load("800 40px Heebo").then(() => document.fonts.load("700 46px Heebo")).finally(() => {

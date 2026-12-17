@@ -71,6 +71,7 @@ async function SearchContent({ searchParams }: { searchParams: Promise<Record<st
   if (sort === "distance") results.sort((a, b) => (km.get(a.id) ?? 999) - (km.get(b.id) ?? 999));
 
   const cat = categoryById(category);
+  const activeCount = [category, city, mode, day, maxPrice, minRating, gender, maxKm, minMatch, style, verifiedOnly, sort].filter(Boolean).length;
   const advanced = Boolean(gender || maxKm || minMatch || style || verifiedOnly);
   const filtered = Boolean(q || category || city || mode || day || maxPrice || minRating || advanced);
   const mineChosen = hasMatches;
@@ -89,10 +90,15 @@ async function SearchContent({ searchParams }: { searchParams: Promise<Record<st
           <Link href="/search" className="mt-2 inline-block text-sm font-semibold text-violet-600 hover:underline">הצג את כל התחומים ←</Link>
         )}
 
-        <form className="mt-6 flex flex-col gap-3 rounded-3xl border border-white bg-white/80 p-5 shadow-lg shadow-violet-500/5">
+        <form className="mt-5 flex flex-col gap-3">
           {onlyMine && <input type="hidden" name="me" value="1" />}
-          <input name="q" aria-label="חיפוש חופשי" defaultValue={first(sp.q)} placeholder="מה מחפשים?" className={inputClass} />
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="flex gap-3">
+            <input name="q" aria-label="חיפוש חופשי" defaultValue={first(sp.q)} placeholder="מה מחפשים?" className={`${inputClass} flex-1`} />
+            <button className={`${btnPrimary} px-6 py-3.5`}>חיפוש</button>
+          </div>
+          <details open={activeCount > 0} className="rounded-2xl border border-white bg-white/70 p-4 shadow-sm">
+            <summary className="cursor-pointer select-none font-semibold text-violet-700">🎛️ סינון{activeCount > 0 ? ` (${activeCount} פעילים)` : ""}</summary>
+            <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <select name="category" aria-label="קטגוריה" defaultValue={category} className={inputClass}>
               <option value="">כל הקטגוריות</option>
               {categories.map((c) => (
@@ -126,12 +132,7 @@ async function SearchContent({ searchParams }: { searchParams: Promise<Record<st
               <option value="trust">ציון אמון גבוה</option>
               <option value="price">מחיר: מהזול ליקר</option>
             </select>
-            <button className={`${btnPrimary} py-3.5`}>חיפוש</button>
-          </div>
 
-          <details open={advanced} className="rounded-2xl bg-slate-50/80 p-4">
-            <summary className="cursor-pointer font-semibold text-violet-700">סינון מתקדם</summary>
-            <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               <select name="gender" aria-label="מגדר נותן השירות" defaultValue={gender} className={inputClass}>
                 <option value="">מגדר נותן השירות</option>
                 <option value="male">גבר</option>
@@ -166,6 +167,7 @@ async function SearchContent({ searchParams }: { searchParams: Promise<Record<st
                 <input type="checkbox" name="verified" value="1" defaultChecked={verifiedOnly} className="h-5 w-5 accent-violet-600" />
                 <span>מאומתים בלבד ✔</span>
               </label>
+              <button className={`${btnPrimary} py-3.5`}>החלת הסינון</button>
             </div>
           </details>
 

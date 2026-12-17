@@ -12,7 +12,7 @@ export const themes = {
 export type ThemeKey = keyof typeof themes;
 export const isTheme = (t: string): t is ThemeKey => t in themes;
 
-export type Scene = { title: string; text: string; emoji: string; seconds: number; big?: string; say?: string; shot?: string };
+export type Scene = { title: string; text: string; emoji: string; seconds: number; big?: string; say?: string; shot?: string; montage?: string[] };
 
 export type VideoScript = {
   name: string;
@@ -92,7 +92,8 @@ export function sanitizeScript(raw: unknown): VideoScript | null {
       emoji: s.emoji.slice(0, 8),
       seconds: Math.min(12, Math.max(2, Number(s.seconds) || 4)),
       ...(typeof s.big === "string" && s.big ? { big: s.big.slice(0, 12) } : {}),
-      ...(typeof s.shot === "string" && /^\/ad\/[a-z]+\.png$/.test(s.shot) ? { shot: s.shot } : {}),
+      ...(typeof s.shot === "string" && /^\/ad\/[a-z]+\.(png|webp)$/.test(s.shot) ? { shot: s.shot } : {}),
+      ...(Array.isArray(s.montage) ? { montage: s.montage.filter((m): m is string => typeof m === "string" && /^\/ad\/[a-z]+\.(png|webp)$/.test(m)).slice(0, 6) } : {}),
       ...(typeof s.say === "string" && s.say ? { say: s.say.slice(0, 200) } : {}),
     });
   }
@@ -121,12 +122,13 @@ export const siteAd: VideoScript = {
     { title: "מה זה?", text: "כאן מוצאים מורים, מאמנים, בייביסיטרים וצלמים, הכול במקום אחד.", emoji: "🧩", seconds: 6, shot: "/ad/categories.png" },
     { title: "נרשמים בדקה", text: "נרשמים, עונים על כמה שאלות קצרות, ומקבלים התאמה אישית.", emoji: "📝", seconds: 6, shot: "/ad/survey.png" },
     { title: "מחפשים ומסננים", text: "מחפשים לפי תחום, מחיר ומרחק, ורואים לכל נותן שירות אחוז התאמה.", emoji: "🔍", seconds: 6, shot: "/ad/cards.png" },
-    { title: "רואים במפה", text: "במפה רואים מי קרוב אליכם, כמה זה עולה, וכמה כוכבים יש לו.", emoji: "🗺️", seconds: 6 },
+    { title: "רואים במפה", text: "במפה רואים מי קרוב אליכם, כמה זה עולה, וכמה כוכבים יש לו.", emoji: "🗺️", seconds: 6, shot: "/ad/map.webp" },
     { title: "קובעים ומשוחחים", text: "קובעים שיעור בלחיצה אחת, ואפשר גם לשלוח הודעה בצ׳אט.", emoji: "💬", seconds: 6 },
     { title: "לוח בקרה", text: "בלוח הבקרה רואים את השיעורים, את ההוצאות ואת ההתקדמות.", emoji: "📊", seconds: 6, shot: "/ad/dashboard.png" },
     { title: "שיעורי בית", text: "המורה נותן שיעורי בית, והתלמיד מסמן מה עשה, וכמה היה קשה.", emoji: "📚", seconds: 6 },
     { title: "אפשר לסמוך", text: "יש ציון אמון, ביקורות אמיתיות ותג אימות לכל נותן שירות.", emoji: "🛡️", seconds: 6 },
     { title: "סרטון משלהם", text: "ונותני השירות יוצרים לעצמם סרטון פרסומת, בלחיצת כפתור.", emoji: "🎬", seconds: 6, shot: "/ad/studio.png" },
+    { title: "הכול במקום אחד", text: "וזה רק חלק קטן ממה שיש כאן.", emoji: "✨", seconds: 5, montage: ["/ad/categories.png", "/ad/survey.png", "/ad/cards.png", "/ad/map.webp", "/ad/dashboard.png", "/ad/studio.png"] },
     { title: "הצטרפו אלינו", text: "הצטרפו עכשיו ל-NearMe+.", say: "הצטרפו עכשיו, לניר מי פלוס.", emoji: "🚀", seconds: 4 },
   ],
 };
