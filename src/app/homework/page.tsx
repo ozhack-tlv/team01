@@ -7,11 +7,11 @@ import { listHomework, studentsOf } from "@/lib/homework";
 import { deleteHomework } from "./actions";
 import { AssignForm, DoneForm } from "./forms";
 
-export default function HomeworkPage() {
+export default function HomeworkPage(props: PageProps<"/homework">) {
   return (
     <Shell>
       <Suspense fallback={<p className="p-10 text-center text-slate-500">טוען...</p>}>
-        <Content />
+        <Content searchParams={props.searchParams} />
       </Suspense>
     </Shell>
   );
@@ -19,7 +19,9 @@ export default function HomeworkPage() {
 
 const levels = ["", "קל מאוד", "קל", "בינוני", "קשה", "קשה מאוד"];
 
-async function Content() {
+async function Content({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const sp = await searchParams;
+  const pre = typeof sp.student === "string" ? Number(sp.student) : 0;
   const user = await requireUser();
   const isProvider = user.role === "provider";
   const items = await listHomework(user.id, user.role);
@@ -40,7 +42,7 @@ async function Content() {
             {students.length === 0 ? (
               <p className="rounded-3xl bg-white/70 p-6 text-slate-500">עדיין אין לכם תלמידים. ברגע שתאשרו שיעור ללקוח, תוכלו לתת לו שיעורי בית.</p>
             ) : (
-              <AssignForm students={students} min={today} />
+              <AssignForm students={students} min={today} preselect={pre} />
             )}
           </div>
         )}

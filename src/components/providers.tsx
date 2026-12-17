@@ -3,7 +3,7 @@ import { signOut } from "@/app/auth-actions";
 import { btnGhost, NearMeLogo } from "@/components/nearme";
 import type { CurrentUser } from "@/lib/auth";
 import { g } from "@/lib/gender";
-import { unreadCount } from "@/lib/chat";
+import { getNotifications } from "@/lib/notifications";
 import { kmLabel } from "@/lib/geo";
 import { pendingCountFor } from "@/lib/bookings";
 import type { Match } from "@/lib/match";
@@ -57,7 +57,7 @@ export async function AppHeader({ user }: { user: CurrentUser }) {
   let pending = 0;
   let unread = 0;
   try {
-    unread = await unreadCount(user.id);
+    unread = (await getNotifications(user.id, user.role)).length;
   } catch {
     unread = 0;
   }
@@ -76,8 +76,9 @@ export async function AppHeader({ user }: { user: CurrentUser }) {
         <Link href="/home" className={link}>בית</Link>
         <Link href="/search" className={link}>חיפוש</Link>
         <Link href="/map" className={link}>מפה 🗺️</Link>
-        <Link href="/chat" className={`${link} inline-flex items-center gap-1.5`}>
-          הודעות
+        <Link href="/chat" className={link}>הודעות</Link>
+        <Link href="/notifications" aria-label={`התראות${unread > 0 ? `, ${unread} חדשות` : ""}`} className={`${link} inline-flex items-center gap-1.5`}>
+          🔔
           {unread > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-fuchsia-600 px-1.5 text-xs font-bold text-white">{unread}</span>}
         </Link>
         <Link href="/homework" className={link}>שיעורי בית</Link>

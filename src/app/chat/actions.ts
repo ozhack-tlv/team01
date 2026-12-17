@@ -14,6 +14,9 @@ export async function sendMessage(otherId: number, formData: FormData) {
   const other = await sql`
     select u.first_name, u.gender, u.is_demo, u.role, p.answers from users u left join profiles p on p.user_id = u.id where u.id = ${otherId}`;
   if (!other.length) return;
+  // Providers (teachers) can not message each other, only customers and providers talk.
+  if (user.role === "provider" && other[0].role === "provider") return;
+  if (user.role === "customer" && other[0].role === "customer") return;
   await sql`insert into messages (sender_id, receiver_id, body) values (${user.id}, ${otherId}, ${body})`;
   // Demo providers answer automatically, based on what was written.
   const o = other[0];

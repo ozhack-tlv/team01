@@ -24,6 +24,8 @@ export type BookingRow = {
   note: string;
   status: BookingStatus;
   hasReview: boolean;
+  paid: boolean;
+  updatedAt: string;
 };
 
 export const todayIsrael = () =>
@@ -54,7 +56,7 @@ export async function checkSlot(providerId: number, date: string, slot: string, 
 
 export async function listBookings(userId: number, role: "customer" | "provider"): Promise<BookingRow[]> {
   const rows = await sql`
-    select b.id, b.customer_id, b.provider_id, b.booking_date::text as booking_date, b.slot, b.note, b.status,
+    select b.id, b.customer_id, b.provider_id, b.booking_date::text as booking_date, b.slot, b.note, b.status, b.paid_at, b.updated_at,
            c.first_name || ' ' || c.last_name as customer_name,
            pr.first_name || ' ' || pr.last_name as provider_name,
            pp.answers as provider_answers,
@@ -79,6 +81,8 @@ export async function listBookings(userId: number, role: "customer" | "provider"
     note: String(r.note ?? ""),
     status: r.status as BookingStatus,
     hasReview: Boolean(r.has_review),
+    paid: Boolean(r.paid_at),
+    updatedAt: new Date(r.updated_at as string).toISOString(),
   }));
 }
 

@@ -23,8 +23,8 @@ async function Content({ params }: { params: Promise<{ id: string }> }) {
   const user = await requireUser();
   const otherId = Number((await params).id);
   if (!Number.isSafeInteger(otherId) || otherId === user.id) notFound();
-  const rows = await sql`select first_name, last_name from users where id = ${otherId}`;
-  if (!rows.length) notFound();
+  const rows = await sql`select first_name, last_name, role from users where id = ${otherId}`;
+  if (!rows.length || rows[0].role === user.role) notFound();
   const name = `${rows[0].first_name} ${rows[0].last_name}`;
   const messages = await listMessages(user.id, otherId);
   const send = sendMessage.bind(null, otherId);

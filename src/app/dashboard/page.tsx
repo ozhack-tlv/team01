@@ -40,10 +40,10 @@ async function Content() {
   const subjectOf = (b: (typeof bookings)[number]) => categoryById(str(b.providerAnswers, "profession"))?.label ?? "שיעור";
   const homework = await listHomework(user.id, user.role);
 
-  type Row = { date: string; who: string; subject: string; amount: number; status: "completed" | "upcoming" };
+  type Row = { date: string; who: string; subject: string; amount: number; status: "completed" | "upcoming"; paid: boolean };
   let rows: Row[] = bookings
     .filter((b) => b.status === "completed" || ((b.status === "accepted" || b.status === "pending") && b.date >= today))
-    .map((b) => ({ date: b.date, who: isProvider ? b.customerName : b.providerName, subject: subjectOf(b), amount: priceOf(b), status: b.status === "completed" ? "completed" : "upcoming" }));
+    .map((b) => ({ date: b.date, who: isProvider ? b.customerName : b.providerName, subject: subjectOf(b), amount: priceOf(b), status: b.status === "completed" ? "completed" : "upcoming", paid: b.paid }));
   let hwAvg = homework.filter((h) => h.difficulty).length
     ? homework.reduce((n, h) => n + (h.difficulty ?? 0), 0) / homework.filter((h) => h.difficulty).length
     : null;
@@ -57,8 +57,8 @@ async function Content() {
     const subjects = isProvider ? ["מתמטיקה 5 יחידות", "מתמטיקה 4 יחידות", "פיזיקה", "מתמטיקה 5 יחידות", "אנגלית", "פיזיקה"] : ["מתמטיקה", "אנגלית", "אימון כדורגל"];
     const prices = isProvider ? [90, 90, 110, 90, 80, 110] : [90, 80, 120];
     const gaps = isProvider ? [3, 9, 17, 31, 48, 75] : [4, 20, 52];
-    rows = names.map((n, i) => ({ date: ago(gaps[i]), who: n.replace(/ \(.*\)/, ""), subject: subjects[i], amount: prices[i], status: "completed" as const }));
-    if (realUpcoming.length === 0) rows.push({ date: new Date(Date.parse(`${today}T12:00:00Z`) + 2 * 86400000).toISOString().slice(0, 10), who: isProvider ? "נועה כהן" : "דנה אלון", subject: isProvider ? "מתמטיקה 5 יחידות" : "מתמטיקה", amount: isProvider ? 90 : 90, status: "upcoming" });
+    rows = names.map((n, i) => ({ date: ago(gaps[i]), who: n.replace(/ \(.*\)/, ""), subject: subjects[i], amount: prices[i], status: "completed" as const, paid: true }));
+    if (realUpcoming.length === 0) rows.push({ date: new Date(Date.parse(`${today}T12:00:00Z`) + 2 * 86400000).toISOString().slice(0, 10), who: isProvider ? "נועה כהן" : "דנה אלון", subject: isProvider ? "מתמטיקה 5 יחידות" : "מתמטיקה", amount: 90, status: "upcoming", paid: false });
     rows.push(...realUpcoming);
     hwAvg = hwAvg ?? (isProvider ? 2.8 : null);
   }
@@ -69,7 +69,7 @@ async function Content() {
   ];
   const done = rows.filter((r) => r.status === "completed");
   const upcoming = rows.filter((r) => r.status === "upcoming").sort((a, b) => a.date.localeCompare(b.date));
-  const money = done.reduce((n, r) => n + r.amount, 0);
+  const money = done.filter((r) => r.paid).reduce((n, r) => n + r.amount, 0);
 
   // Last 6 months, money (providers) or number of lessons (customers).
   const months: { key: string; value: number }[] = [];
@@ -81,7 +81,7 @@ async function Content() {
   }
   for (const r of done) {
     const m = months.find((x) => x.key === r.date.slice(0, 7));
-    if (m) m.value += isProvider ? r.amount : 1;
+    if (m && r.paid) m.value += isProvider ? r.amount : 1;
   }
   const max = Math.max(1, ...months.map((m) => m.value));
   const me = isProvider ? await getProvider(user.id) : null;
@@ -156,8 +156,8 @@ async function Content() {
                     <td className="px-4 py-3">{r.subject}</td>
                     <td className="px-4 py-3">₪{r.amount}</td>
                     <td className="px-4 py-3">
-                      <span className={`rounded-full px-3 py-1 text-sm font-semibold ${r.status === "completed" ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-700"}`}>
-                        {r.status === "completed" ? "שולם" : "בקרוב"}
+                      <span className={`rounded-full px-3 py-1 text-sm font-semibold ${r.status === "completed" && r.paid ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-700"}`}>
+                        {r.status === "completed" ? (r.paid ? "שולם" : "ממתין לתשלום") : "בקרוב"}
                       </span>
                     </td>
                   </tr>

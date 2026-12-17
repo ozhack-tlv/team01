@@ -1,0 +1,52 @@
+import "server-only";
+import { sql } from "@/lib/db";
+
+export type Notice = { icon: string; text: string; href: string; at: string };
+
+// Notifications are derived from the data (no extra table): what needs the user's attention now.
+export async function getNotifications(userId: number, role: "customer" | "provider"): Promise<Notice[]> {
+  const out: Notice[] = [];
+  const iso = (v: unknown) => new Date(v as string).toISOString();
+
+  const msgs = await sql`
+    select m.sender_id, u.first_name || ' ' || u.last_name as name, count(*)::int as n, max(m.created_at) as at
+    from messages m join users u on u.id = m.sender_id
+    where m.receiver_id = ${userId} and m.read_at is null group by m.sender_id, name`;
+  for (const r of msgs) out.push({ icon: "💬", text: `${r.name}: ${r.n === 1 ? "הודעה חדשה" : `${r.n} הודעות חדשות`}`, href: `/chat/${r.sender_id}`, at: iso(r.at) });
+
+  if (role === "provider") {
+    const pend = await sql`
+      select b.id, u.first_name || ' ' || u.last_name as name, b.booking_date::text as d, b.slot, b.created_at as at
+      from bookings b join users u on u.id = b.customer_id
+      where b.provider_id = ${userId} and b.status = 'pending' order by b.created_at desc limit 10`;
+    for (const r of pend) out.push({ icon: "📅", text: `${r.name} מבקש/ת שיעור ב-${r.d} בשעה ${r.slot}`, href: "/bookings", at: iso(r.at) });
+    const paid = await sql`
+      select u.first_name || ' ' || u.last_name as name, b.paid_at as at
+      from bookings b join users u on u.id = b.customer_id
+      where b.provider_id = ${userId} and b.paid_at > now() - interval '7 days' order by b.paid_at desc limit 5`;
+    for (const r of paid) out.push({ icon: "💰", text: `${r.name} שילם/ה על שיעור`, href: "/dashboard", at: iso(r.at) });
+    const hw = await sql`
+      select h.title, h.difficulty, h.done_at as at, u.first_name || ' ' || u.last_name as name
+      from homework h join users u on u.id = h.student_id
+      where h.provider_id = ${userId} and h.done_at > now() - interval '7 days' order by h.done_at desc limit 5`;
+    for (const r of hw) out.push({ icon: "✅", text: `${r.name} השלים/ה "${r.title}" (קושי ${r.difficulty}/5)`, href: "/homework", at: iso(r.at) });
+  } else {
+    const upd = await sql`
+      select b.status, u.first_name || ' ' || u.last_name as name, b.updated_at as at
+      from bookings b join users u on u.id = b.provider_id
+      where b.customer_id = ${userId} and b.status in ('accepted', 'declined') and b.updated_at > now() - interval '3 days'
+      order by b.updated_at desc limit 5`;
+    for (const r of upd) out.push({ icon: r.status === "accepted" ? "🎉" : "😕", text: `${r.name} ${r.status === "accepted" ? "אישר/ה את השיעור" : "דחה/תה את הבקשה"}`, href: "/bookings", at: iso(r.at) });
+    const hw = await sql`
+      select h.title, h.due_date::text as d, h.created_at as at, u.first_name || ' ' || u.last_name as name
+      from homework h join users u on u.id = h.provider_id
+      where h.student_id = ${userId} and h.done_at is null order by h.created_at desc limit 5`;
+    for (const r of hw) out.push({ icon: "📚", text: `שיעורי בית חדשים מ-${r.name}: ${r.title}${r.d ? ` (עד ${r.d})` : ""}`, href: "/homework", at: iso(r.at) });
+    const unpaid = await sql`
+      select u.first_name || ' ' || u.last_name as name, b.updated_at as at
+      from bookings b join users u on u.id = b.provider_id
+      where b.customer_id = ${userId} and b.status = 'completed' and b.paid_at is null order by b.updated_at desc limit 3`;
+    for (const r of unpaid) out.push({ icon: "💳", text: `ממתין תשלום ל-${r.name}`, href: "/bookings", at: iso(r.at) });
+  }
+  return out.sort((a, b) => b.at.localeCompare(a.at));
+}

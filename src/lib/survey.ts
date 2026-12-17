@@ -86,7 +86,6 @@ const perCategory: Record<string, { c: Question[]; p: Question[] }> = {
       multi("style", "איך אתם מלמדים?", teachingStyles, false),
       multi("subjects", "אילו מקצועות אתם מלמדים?", subjects),
       multi("levels", "באיזו רמה?", school),
-      text("achievement", "מה הציון או היחידות שלכם בעצמכם?", "למשל: מתמטיקה 5 יחידות, ציון 95"),
     ],
   },
   sports: {

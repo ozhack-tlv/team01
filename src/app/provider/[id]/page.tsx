@@ -203,7 +203,7 @@ async function ProfileContent({ params }: { params: Promise<{ id: string }> }) {
               </Section>
             )}
 
-            {!isOwner && (
+            {user.role === "customer" && (
               <Link href={`/chat/${p.id}`} className="inline-flex w-fit items-center gap-2 rounded-2xl border border-violet-200 bg-white px-5 py-3 font-semibold text-violet-700 shadow hover:bg-violet-50">💬 שלחו הודעה</Link>
             )}
 

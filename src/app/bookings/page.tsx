@@ -119,6 +119,13 @@ function BookingCard({ b, role, min }: { b: BookingRow; role: "customer" | "prov
             <button className={`${btn} bg-violet-600 text-white hover:bg-violet-700`}>סימון כהושלם</button>
           </form>
         )}
+        {role === "customer" && (b.status === "accepted" || b.status === "completed") && !b.paid && (
+          <Link href={`/pay/${b.id}`} className={`${btn} bg-gradient-to-r from-indigo-600 to-fuchsia-600 text-white`}>💳 תשלום</Link>
+        )}
+        {b.paid && <span className={`${btn} bg-emerald-50 text-emerald-700`}>שולם ✔</span>}
+        {role === "provider" && (b.status === "accepted" || b.status === "completed") && (
+          <Link href={`/homework?student=${b.customerId}`} className={`${btn} bg-violet-50 text-violet-700 hover:bg-violet-100`}>📚 שיעורי בית לתלמיד</Link>
+        )}
         {open && (
           <form action={cancelBooking.bind(null, b.id)}>
             <button className={`${btn} bg-slate-100 text-slate-700 hover:bg-slate-200`}>ביטול</button>

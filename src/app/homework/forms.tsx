@@ -4,12 +4,12 @@ import { useActionState } from "react";
 import { btnPrimary, inputClass } from "@/components/nearme";
 import { assignHomework, completeHomework, type HwState } from "./actions";
 
-export function AssignForm({ students, min }: { students: { id: number; name: string }[]; min: string }) {
+export function AssignForm({ students, min, preselect }: { students: { id: number; name: string }[]; min: string; preselect: number }) {
   const [state, action, pending] = useActionState<HwState, FormData>(assignHomework, {});
   return (
     <form action={action} className="flex flex-col gap-3 rounded-3xl border border-white bg-white/80 p-5 shadow-lg shadow-violet-500/5">
       <h2 className="text-xl font-bold">משימה חדשה</h2>
-      <select name="student" required aria-label="תלמיד" className={inputClass} defaultValue="">
+      <select name="student" required aria-label="תלמיד" className={inputClass} defaultValue={students.some((s) => s.id === preselect) ? String(preselect) : ""}>
         <option value="" disabled>בחרו תלמיד</option>
         {students.map((s) => (
           <option key={s.id} value={s.id}>{s.name}</option>
