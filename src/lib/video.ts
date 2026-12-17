@@ -41,7 +41,7 @@ const promptTitles = ["מה מיוחד אצלי", "ככה זה עובד", "למ�
 const promptEmojis = ["⭐", "🎯", "💡", "🚀"];
 
 // Minimum time a scene stays on screen (the narration can make it longer).
-const duration = (text: string) => Math.round(Math.max(2.8, text.split(/\s+/).length * 0.38 + 1) * 10) / 10;
+const duration = (text: string) => Math.round(Math.max(2.8, text.split(/\s+/).length * 0.5 + 1.2) * 10) / 10;
 
 export function buildScript(i: VideoInput): VideoScript {
   const scenes: Scene[] = [];
@@ -117,13 +117,16 @@ export const siteAd: VideoScript = {
   intro: "logo",
   cta: "הצטרפו עכשיו ←",
   scenes: [
-    { title: "ברוכים הבאים", text: "ברוכים הבאים ל-NearMe+!", say: "ברוכים הבאים לניר מי פלוס!", emoji: "📍", seconds: 3 },
-    { title: "מה זה?", text: "מורים, מאמנים, בייביסיטרים וצלמים, הכול במקום אחד.", emoji: "🧩", seconds: 4.5, shot: "/ad/categories.png" },
-    { title: "נרשמים בדקה", text: "עונים על כמה שאלות קצרות ומקבלים התאמה אישית.", emoji: "📝", seconds: 4.5, shot: "/ad/survey.png" },
-    { title: "מחפשים ומסננים", text: "מחפשים לפי תחום, מחיר ומרחק, ורואים אחוז התאמה.", emoji: "🔍", seconds: 4.5, shot: "/ad/cards.png" },
-    { title: "קובעים בלחיצה", text: "קובעים שיעור בלחיצה אחת, ואחרי זה משאירים ביקורת.", emoji: "📅", seconds: 4.5 },
-    { title: "אפשר לסמוך", text: "ציון אמון, ביקורות אמיתיות ותג אימות לכל נותן שירות.", emoji: "🛡️", seconds: 4.5 },
-    { title: "סרטון משלהם", text: "ונותני השירות יוצרים לעצמם סרטון פרסומת בלחיצת כפתור.", emoji: "🎬", seconds: 4.5, shot: "/ad/studio.png" },
-    { title: "הצטרפו אלינו", text: "הצטרפו עכשיו ל-NearMe+.", say: "הצטרפו עכשיו לניר מי פלוס.", emoji: "🚀", seconds: 3 },
+    { title: "ברוכים הבאים", text: "שלום, וברוכים הבאים ל-NearMe+.", say: "שלום, וברוכים הבאים, לניר מי פלוס.", emoji: "📍", seconds: 4 },
+    { title: "מה זה?", text: "כאן מוצאים מורים, מאמנים, בייביסיטרים וצלמים, הכול במקום אחד.", emoji: "🧩", seconds: 6, shot: "/ad/categories.png" },
+    { title: "נרשמים בדקה", text: "נרשמים, עונים על כמה שאלות קצרות, ומקבלים התאמה אישית.", emoji: "📝", seconds: 6, shot: "/ad/survey.png" },
+    { title: "מחפשים ומסננים", text: "מחפשים לפי תחום, מחיר ומרחק, ורואים לכל נותן שירות אחוז התאמה.", emoji: "🔍", seconds: 6, shot: "/ad/cards.png" },
+    { title: "רואים במפה", text: "במפה רואים מי קרוב אליכם, כמה זה עולה, וכמה כוכבים יש לו.", emoji: "🗺️", seconds: 6 },
+    { title: "קובעים ומשוחחים", text: "קובעים שיעור בלחיצה אחת, ואפשר גם לשלוח הודעה בצ׳אט.", emoji: "💬", seconds: 6 },
+    { title: "לוח בקרה", text: "בלוח הבקרה רואים את השיעורים, את ההוצאות ואת ההתקדמות.", emoji: "📊", seconds: 6, shot: "/ad/dashboard.png" },
+    { title: "שיעורי בית", text: "המורה נותן שיעורי בית, והתלמיד מסמן מה עשה, וכמה היה קשה.", emoji: "📚", seconds: 6 },
+    { title: "אפשר לסמוך", text: "יש ציון אמון, ביקורות אמיתיות ותג אימות לכל נותן שירות.", emoji: "🛡️", seconds: 6 },
+    { title: "סרטון משלהם", text: "ונותני השירות יוצרים לעצמם סרטון פרסומת, בלחיצת כפתור.", emoji: "🎬", seconds: 6, shot: "/ad/studio.png" },
+    { title: "הצטרפו אלינו", text: "הצטרפו עכשיו ל-NearMe+.", say: "הצטרפו עכשיו, לניר מי פלוס.", emoji: "🚀", seconds: 4 },
   ],
 };

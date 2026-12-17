@@ -44,7 +44,7 @@ async function Content({ searchParams }: { searchParams: Promise<Record<string, 
       <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-6 pb-16 pt-4">
         <h1 className="text-3xl font-extrabold sm:text-4xl">🗺️ מי קרוב אליכם</h1>
         <p className="mt-2 text-slate-500">לחצו על כרטיס כדי לראות את הפרופיל. אפשר לגרור ולסובב את המפה (Ctrl + גרירה לשינוי זווית).</p>
-        <form className="mt-4 flex gap-3">
+        <form className="mt-4 flex flex-wrap gap-3">
           <select name="category" defaultValue={category} className="rounded-2xl border border-slate-200 bg-white px-4 py-3">
             <option value="">כל הקטגוריות</option>
             {cats.map((c) => (
@@ -57,6 +57,18 @@ async function Content({ searchParams }: { searchParams: Promise<Record<string, 
         <div className="mt-4">
           <MapView pins={pins} center={center} />
         </div>
+        {pins.length > 0 && (
+          <ul className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-label="רשימת נותני השירות במפה">
+            {[...pins].sort((a, b) => b.rating - a.rating).map((p) => (
+              <li key={p.id}>
+                <a href={`/provider/${p.id}`} className="flex items-center justify-between gap-3 rounded-2xl border border-white bg-white/80 p-4 shadow hover:shadow-lg">
+                  <span className="font-semibold">{p.emoji} {p.name}</span>
+                  <span className="text-slate-600">{p.price ? `₪${p.price}` : "חינם"} · {p.reviews ? `★ ${p.rating.toFixed(1)}` : "חדש"}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        )}
       </main>
     </>
   );

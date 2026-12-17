@@ -457,7 +457,7 @@ export function AdPlayer({ script }: { script: VideoScript }) {
           const u = new SpeechSynthesisUtterance(m[0]);
           u.lang = "he-IL";
           if (voice) u.voice = voice;
-          u.rate = natural ? 1.03 : 0.95;
+          u.rate = natural ? 0.97 : 0.9;
           u.pitch = pitch;
           const offset = m.index ?? 0;
           u.onboundary = (e) => {
@@ -470,7 +470,7 @@ export function AdPlayer({ script }: { script: VideoScript }) {
           u.onerror = finish;
           window.speechSynthesis.speak(u);
         });
-      }, 60);
+      }, 250);
     },
     [],
   );
@@ -505,8 +505,8 @@ export function AdPlayer({ script }: { script: VideoScript }) {
         if (!k.speechDone && k.time > end - 0.05) {
           k.time = end - 0.05;
           if (now - k.sceneReal > (script.scenes[idx].seconds + 7) * 1000) k.speechDone = true;
-        } else if (k.speechDone && k.time < end - 0.4 && k.time > starts[idx] + script.scenes[idx].seconds * 0.55) {
-          k.time = end - 0.4;
+        } else if (k.speechDone && k.time < end - 0.8 && k.time > starts[idx] + script.scenes[idx].seconds * 0.6) {
+          k.time = end - 0.8;
         }
       }
 

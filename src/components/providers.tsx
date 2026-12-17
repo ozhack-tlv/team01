@@ -68,7 +68,7 @@ export async function AppHeader({ user }: { user: CurrentUser }) {
       pending = 0;
     }
   }
-  const link = "rounded-xl px-3 py-2 text-slate-600 hover:bg-white/70";
+  const link = "rounded-xl px-2 py-2 text-slate-600 hover:bg-white/70 sm:px-3";
   return (
     <header className="flex flex-wrap items-center justify-between gap-3 px-6 py-5">
       <NearMeLogo />
@@ -80,6 +80,7 @@ export async function AppHeader({ user }: { user: CurrentUser }) {
           הודעות
           {unread > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-fuchsia-600 px-1.5 text-xs font-bold text-white">{unread}</span>}
         </Link>
+        <Link href="/homework" className={link}>שיעורי בית</Link>
         <Link href="/dashboard" className={link}>לוח בקרה</Link>
         <Link href="/bookings" className={`${link} inline-flex items-center gap-1.5`}>
           הזמנות
@@ -90,7 +91,7 @@ export async function AppHeader({ user }: { user: CurrentUser }) {
         {user.role === "provider" && <Link href="/studio" className={link}>סרטון 🎬</Link>}
         {user.role === "provider" && <Link href={`/provider/${user.id}`} className={link}>הפרופיל שלי</Link>}
         <form action={signOut}>
-          <button className={`${btnGhost} px-4 py-2 text-sm sm:text-base`}>יציאה</button>
+          <button className={`${btnGhost} px-3 py-1.5 text-sm sm:px-4 sm:py-2 sm:text-base`}>יציאה</button>
         </form>
       </nav>
     </header>

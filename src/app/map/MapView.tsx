@@ -31,12 +31,33 @@ export function MapView({ pins, center }: { pins: Pin[]; center: [number, number
       d.href = `/provider/${p.id}`;
       d.className = "nm-pin";
       d.style.cssText = "display:flex;align-items:center;gap:6px;padding:5px 10px 5px 7px;border-radius:999px;background:#fff;color:#1e1b4b;font:600 13px sans-serif;white-space:nowrap;box-shadow:0 8px 20px rgba(79,70,229,.35),0 0 0 2px #7c3aed;text-decoration:none";
-      d.innerHTML = `<span class="nm-pin-emoji">${p.emoji}</span><span><b>${p.price ? `₪${p.price}` : "חינם"}</b>${p.reviews ? ` · ★ ${p.rating.toFixed(1)}` : " · חדש"}</span>`;
+      const stars = p.reviews ? `${"★".repeat(Math.round(p.rating))}${"☆".repeat(5 - Math.round(p.rating))} ${p.rating.toFixed(1)} (${p.reviews})` : "חדש";
+      // Built with textContent (never innerHTML): names come from users.
+      const mk = (css: string, text: string) => {
+        const s = document.createElement("span");
+        s.style.cssText = css;
+        s.textContent = text;
+        return s;
+      };
+      const col = mk("display:flex;flex-direction:column;line-height:1.25", "");
+      const line = mk("", "");
+      line.append(mk("font-weight:800;color:#7c3aed", p.price ? `₪${p.price}` : "חינם"), mk("", " · "), mk("color:#d97706", stars));
+      col.append(mk("font-weight:700", p.name), line);
+      d.append(mk("font-size:16px", p.emoji), col);
       d.title = `${p.name} · ${p.label}`;
       new maplibregl.Marker({ element: d, anchor: "bottom" }).setLngLat([p.lng, p.lat]).addTo(map);
     }
+    if (pins.length > 1) {
+      const b = new maplibregl.LngLatBounds([pins[0].lng, pins[0].lat], [pins[0].lng, pins[0].lat]);
+      pins.forEach((p) => b.extend([p.lng, p.lat]));
+      map.fitBounds(b, { padding: 70, maxZoom: 13, pitch: 58, bearing: -18, duration: 0 });
+    }
+    const me = document.createElement("div");
+    me.title = "האזור שלכם";
+    me.style.cssText = "width:18px;height:18px;border-radius:50%;background:#2563eb;border:3px solid #fff;box-shadow:0 0 0 8px rgba(37,99,235,.25)";
+    new maplibregl.Marker({ element: me }).setLngLat([center[1], center[0]]).addTo(map);
     return () => map.remove();
   }, [pins, center]);
 
-  return <div ref={el} className="h-[70vh] min-h-[420px] w-full overflow-hidden rounded-3xl shadow-2xl shadow-violet-500/20" />;
+  return <div ref={el} className="h-[65vh] min-h-[380px] w-full overflow-hidden rounded-3xl shadow-2xl shadow-violet-500/20" />;
 }
