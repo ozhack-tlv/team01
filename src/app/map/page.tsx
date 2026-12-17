@@ -41,7 +41,7 @@ async function Content({ searchParams }: { searchParams: Promise<Record<string, 
   return (
     <>
       <AppHeader user={user} />
-      <main className="mx-auto w-full max-w-6xl flex-1 px-6 pb-16 pt-4">
+      <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-6 pb-16 pt-4">
         <h1 className="text-3xl font-extrabold sm:text-4xl">🗺️ מי קרוב אליכם</h1>
         <p className="mt-2 text-slate-500">לחצו על כרטיס כדי לראות את הפרופיל. אפשר לגרור ולסובב את המפה (Ctrl + גרירה לשינוי זווית).</p>
         <form className="mt-4 flex gap-3">

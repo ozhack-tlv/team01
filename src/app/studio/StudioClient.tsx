@@ -54,7 +54,7 @@ export function StudioClient({ base, category, gender, initialPrompt, initialThe
             placeholder="לדוגמה: אני מסביר בסבלנות. כל שיעור מתחיל בהיכרות קצרה..."
             className={`${inputClass} mt-3 resize-none leading-7`}
           />
-          <div className="mt-2 flex items-center justify-between text-xs text-slate-400">
+          <div className="mt-2 flex items-center justify-between text-xs text-slate-500">
             <button type="button" onClick={() => setPrompt(example)} className="font-semibold text-violet-600 hover:underline">להכניס דוגמה</button>
             <span>{prompt.length}/800</span>
           </div>
@@ -72,7 +72,7 @@ export function StudioClient({ base, category, gender, initialPrompt, initialThe
               </label>
             ))}
           </div>
-          {!gender && <p className="mt-2 text-xs text-slate-400">בחירת הקול קובעת גם את לשון הטקסט, כי לא מופיע בפרופיל אם אתם זכר או נקבה.</p>}
+          {!gender && <p className="mt-2 text-xs text-slate-500">בחירת הקול קובעת גם את לשון הטקסט, כי לא מופיע בפרופיל אם אתם זכר או נקבה.</p>}
         </fieldset>
 
         <fieldset>

@@ -72,7 +72,7 @@ export async function AppHeader({ user }: { user: CurrentUser }) {
   return (
     <header className="flex flex-wrap items-center justify-between gap-3 px-6 py-5">
       <NearMeLogo />
-      <nav className="flex flex-wrap items-center gap-1 text-sm font-semibold sm:text-base">
+      <nav aria-label="ניווט ראשי" className="flex flex-wrap items-center gap-1 text-sm font-semibold sm:text-base">
         <Link href="/home" className={link}>בית</Link>
         <Link href="/search" className={link}>חיפוש</Link>
         <Link href="/map" className={link}>מפה 🗺️</Link>

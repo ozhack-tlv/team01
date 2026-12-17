@@ -53,7 +53,7 @@ function ReviewItem({ r, canReply }: { r: Review; canReply: boolean }) {
           <span className="font-bold">{r.reviewerName}</span>
           <Stars value={r.rating} className="text-lg" />
         </div>
-        <span className="text-sm text-slate-400">{reviewDate.format(new Date(r.createdAt))}</span>
+        <span className="text-sm text-slate-500">{reviewDate.format(new Date(r.createdAt))}</span>
       </div>
       {r.comment && <p className="mt-2 leading-7 text-slate-700">{r.comment}</p>}
       <div className="mt-2 flex flex-wrap gap-2 text-xs">
@@ -108,7 +108,7 @@ async function ProfileContent({ params }: { params: Promise<{ id: string }> }) {
   return (
     <>
       <AppHeader user={user} />
-      <main className="mx-auto w-full max-w-5xl flex-1 px-6 pb-16 pt-2">
+      <main id="main" className="mx-auto w-full max-w-5xl flex-1 px-6 pb-16 pt-2">
         <Link href="/search" className="text-sm font-semibold text-violet-600 hover:underline">← חזרה לחיפוש</Link>
 
         <div className="mt-4 flex animate-fade-up flex-col gap-6 rounded-3xl border border-white bg-white/85 p-6 shadow-2xl shadow-violet-500/10 sm:flex-row sm:items-center sm:p-8">
@@ -246,7 +246,7 @@ async function ProfileContent({ params }: { params: Promise<{ id: string }> }) {
                   </div>
                 ))}
               </div>
-              <p className="mt-4 text-xs text-slate-400">{p.completedJobs} שיעורים ועבודות שהושלמו</p>
+              <p className="mt-4 text-xs text-slate-500">{p.completedJobs} שיעורים ועבודות שהושלמו</p>
             </Section>
 
             <Section title="פרטים">
@@ -271,7 +271,7 @@ async function ProfileContent({ params }: { params: Promise<{ id: string }> }) {
                 {days.map((d) => (
                   <span
                     key={d}
-                    className={`rounded-xl px-3 py-2 text-sm font-semibold ${activeDays.includes(d) ? "bg-violet-600 text-white" : "bg-slate-100 text-slate-400"}`}
+                    className={`rounded-xl px-3 py-2 text-sm font-semibold ${activeDays.includes(d) ? "bg-violet-600 text-white" : "bg-slate-100 text-slate-500"}`}
                   >
                     {d}
                   </span>

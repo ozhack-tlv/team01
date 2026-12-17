@@ -78,7 +78,7 @@ async function SearchContent({ searchParams }: { searchParams: Promise<Record<st
   return (
     <>
       <AppHeader user={user} />
-      <main className="mx-auto w-full max-w-6xl flex-1 px-6 pb-16 pt-4">
+      <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-6 pb-16 pt-4">
         <h1 className="text-3xl font-extrabold sm:text-4xl">
           {cat ? `${cat.emoji} ${cat.label}` : onlyMine ? "המתאימים לכם ✨" : "חיפוש נותני שירות"}
         </h1>
@@ -91,34 +91,34 @@ async function SearchContent({ searchParams }: { searchParams: Promise<Record<st
 
         <form className="mt-6 flex flex-col gap-3 rounded-3xl border border-white bg-white/80 p-5 shadow-lg shadow-violet-500/5">
           {onlyMine && <input type="hidden" name="me" value="1" />}
-          <input name="q" defaultValue={first(sp.q)} placeholder="מה מחפשים?" className={inputClass} />
+          <input name="q" aria-label="חיפוש חופשי" defaultValue={first(sp.q)} placeholder="מה מחפשים?" className={inputClass} />
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <select name="category" defaultValue={category} className={inputClass}>
+            <select name="category" aria-label="קטגוריה" defaultValue={category} className={inputClass}>
               <option value="">כל הקטגוריות</option>
               {categories.map((c) => (
                 <option key={c.id} value={c.id}>{c.emoji} {c.label}</option>
               ))}
             </select>
-            <input name="city" defaultValue={first(sp.city)} placeholder="עיר או שכונה" className={inputClass} />
-            <input name="maxPrice" type="number" min={0} defaultValue={maxPrice || ""} placeholder="מחיר מקסימלי לשעה (₪)" className={inputClass} />
-            <select name="mode" defaultValue={mode} className={inputClass}>
+            <input name="city" aria-label="עיר או שכונה" defaultValue={first(sp.city)} placeholder="עיר או שכונה" className={inputClass} />
+            <input name="maxPrice" aria-label="מחיר מקסימלי לשעה" type="number" min={0} defaultValue={maxPrice || ""} placeholder="מחיר מקסימלי לשעה (₪)" className={inputClass} />
+            <select name="mode" aria-label="אונליין או פיזי" defaultValue={mode} className={inputClass}>
               <option value="">אונליין או פיזי</option>
               <option value="אונליין">אונליין</option>
               <option value="פיזי">פיזי</option>
             </select>
-            <select name="day" defaultValue={day} className={inputClass}>
+            <select name="day" aria-label="יום" defaultValue={day} className={inputClass}>
               <option value="">כל יום</option>
               {days.map((d) => (
                 <option key={d} value={d}>{d}</option>
               ))}
             </select>
-            <select name="minRating" defaultValue={minRating ? String(minRating) : ""} className={inputClass}>
+            <select name="minRating" aria-label="דירוג מינימלי" defaultValue={minRating ? String(minRating) : ""} className={inputClass}>
               <option value="">כל הדירוגים</option>
               <option value="4.5">★ 4.5 ומעלה</option>
               <option value="4">★ 4 ומעלה</option>
               <option value="3">★ 3 ומעלה</option>
             </select>
-            <select name="sort" defaultValue={sort} className={inputClass}>
+            <select name="sort" aria-label="מיון" defaultValue={sort} className={inputClass}>
               <option value="">{hasMatches ? "מיון: התאמה אליי" : "מיון: הכי חדשים"}</option>
               {hasMatches && <option value="new">הכי חדשים</option>}
               {myCity && <option value="distance">הכי קרוב אליי</option>}
@@ -132,13 +132,13 @@ async function SearchContent({ searchParams }: { searchParams: Promise<Record<st
           <details open={advanced} className="rounded-2xl bg-slate-50/80 p-4">
             <summary className="cursor-pointer font-semibold text-violet-700">סינון מתקדם</summary>
             <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              <select name="gender" defaultValue={gender} className={inputClass}>
+              <select name="gender" aria-label="מגדר נותן השירות" defaultValue={gender} className={inputClass}>
                 <option value="">מגדר נותן השירות</option>
                 <option value="male">גבר</option>
                 <option value="female">אישה</option>
               </select>
               {myCity && (
-                <select name="maxKm" defaultValue={maxKm ? String(maxKm) : ""} className={inputClass}>
+                <select name="maxKm" aria-label="מרחק" defaultValue={maxKm ? String(maxKm) : ""} className={inputClass}>
                   <option value="">כל מרחק</option>
                   <option value="1">באותה שכונה</option>
                   <option value="5">עד 5 ק״מ</option>
@@ -148,7 +148,7 @@ async function SearchContent({ searchParams }: { searchParams: Promise<Record<st
                 </select>
               )}
               {hasMatches && (
-                <select name="minMatch" defaultValue={minMatch ? String(minMatch) : ""} className={inputClass}>
+                <select name="minMatch" aria-label="אחוז התאמה מינימלי" defaultValue={minMatch ? String(minMatch) : ""} className={inputClass}>
                   <option value="">כל אחוזי ההתאמה</option>
                   <option value="60">התאמה 60% ומעלה</option>
                   <option value="70">התאמה 70% ומעלה</option>
@@ -156,7 +156,7 @@ async function SearchContent({ searchParams }: { searchParams: Promise<Record<st
                   <option value="90">התאמה 90% ומעלה</option>
                 </select>
               )}
-              <select name="style" defaultValue={style} className={inputClass}>
+              <select name="style" aria-label="סגנון הוראה" defaultValue={style} className={inputClass}>
                 <option value="">סגנון הוראה</option>
                 {teachingStyles.map((s) => (
                   <option key={s} value={s}>{s}</option>

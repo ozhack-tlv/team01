@@ -44,7 +44,7 @@ async function HomeContent() {
   return (
     <>
       <AppHeader user={user} />
-      <main className="mx-auto w-full max-w-6xl flex-1 px-6 pb-16 pt-6">
+      <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-6 pb-16 pt-6">
         <section className="animate-fade-up">
           <p className="font-medium text-violet-600">{user.role === "provider" ? "נותן שירות" : "לקוח"}</p>
           <h1 className="mt-1 text-4xl font-extrabold sm:text-5xl">שלום {user.firstName} 👋</h1>
@@ -59,6 +59,7 @@ async function HomeContent() {
           <form action="/search" className="mt-6 flex flex-col gap-3 sm:flex-row">
             <input
               name="q"
+              aria-label="חיפוש"
               placeholder="חפשו מורה למתמטיקה, מאמן כדורגל, בייביסיטר..."
               className={`${inputClass} flex-1 py-4 text-lg`}
             />
@@ -79,7 +80,7 @@ async function HomeContent() {
           <section key={cat.id} className="mt-12">
             <div className="flex items-end justify-between gap-4">
               <h2 className="text-2xl font-bold">
-                {cat.emoji} {cat.label} <span className="text-base font-medium text-slate-400">בשבילכם</span>
+                {cat.emoji} {cat.label} <span className="text-base font-medium text-slate-500">בשבילכם</span>
               </h2>
               {matches.length > 0 && (
                 <Link href={`/search?category=${cat.id}`} className="shrink-0 font-semibold text-violet-600 hover:underline">

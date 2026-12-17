@@ -34,23 +34,23 @@ async function Content({ params }: { params: Promise<{ id: string }> }) {
     <>
       <AppHeader user={user} />
       <AutoRefresh />
-      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-6 pb-10 pt-2">
+      <main id="main" className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-6 pb-10 pt-2">
         <div className="flex items-center gap-3">
           <Link href="/chat" className="text-violet-600 hover:underline">→ כל השיחות</Link>
           <h1 className="text-2xl font-extrabold">{name}</h1>
           <Link href={`/provider/${otherId}`} className="me-auto text-sm font-semibold text-violet-600 hover:underline">לפרופיל</Link>
         </div>
         <div className="mt-4 flex min-h-[320px] flex-1 flex-col gap-2 rounded-3xl bg-white/70 p-5">
-          {messages.length === 0 && <p className="m-auto text-slate-400">כתבו את ההודעה הראשונה 👋</p>}
+          {messages.length === 0 && <p className="m-auto text-slate-500">כתבו את ההודעה הראשונה 👋</p>}
           {messages.map((m) => (
             <div key={m.id} className={`max-w-[80%] rounded-2xl px-4 py-2.5 ${m.mine ? "self-start bg-gradient-to-br from-indigo-600 to-fuchsia-600 text-white" : "self-end bg-white shadow"}`}>
               <p className="whitespace-pre-wrap break-words">{m.body}</p>
-              <p className={`mt-1 text-xs ${m.mine ? "text-white/70" : "text-slate-400"}`}>{time(m.createdAt)}</p>
+              <p className={`mt-1 text-xs ${m.mine ? "text-white/70" : "text-slate-500"}`}>{time(m.createdAt)}</p>
             </div>
           ))}
         </div>
         <form action={send} className="mt-3 flex gap-3">
-          <input name="body" required maxLength={1000} autoComplete="off" placeholder="כתבו הודעה..." className={`${inputClass} flex-1`} />
+          <input name="body" aria-label="הודעה" required maxLength={1000} autoComplete="off" placeholder="כתבו הודעה..." className={`${inputClass} flex-1`} />
           <button className={btnPrimary}>שליחה</button>
         </form>
       </main>

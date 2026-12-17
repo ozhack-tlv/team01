@@ -23,7 +23,7 @@ async function Content() {
     <>
       <AppHeader user={user} />
       <AutoRefresh />
-      <main className="mx-auto w-full max-w-3xl flex-1 px-6 pb-16 pt-4">
+      <main id="main" className="mx-auto w-full max-w-3xl flex-1 px-6 pb-16 pt-4">
         <h1 className="text-3xl font-extrabold sm:text-4xl">💬 הודעות</h1>
         {convs.length === 0 ? (
           <div className="mt-6 rounded-3xl bg-white/70 p-10 text-center">

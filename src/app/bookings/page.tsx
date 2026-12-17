@@ -38,7 +38,7 @@ async function BookingsContent() {
   return (
     <>
       <AppHeader user={user} />
-      <main className="mx-auto w-full max-w-4xl flex-1 px-6 pb-16 pt-4">
+      <main id="main" className="mx-auto w-full max-w-4xl flex-1 px-6 pb-16 pt-4">
         <h1 className="text-3xl font-extrabold sm:text-4xl">ההזמנות שלי</h1>
         <p className="mt-2 text-slate-500">
           {user.role === "provider" ? "כאן מאשרים או דוחים בקשות, ומסמנים שיעור שהושלם." : "כאן עוקבים אחרי הבקשות, משנים מועד ומשאירים ביקורת."}

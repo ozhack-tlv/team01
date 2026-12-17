@@ -43,7 +43,7 @@ export function NearMeLogo({ size = "md" }: { size?: "md" | "xl" }) {
 
 export function AuthCard({ title, subtitle, children }: { title: string; subtitle?: string; children: React.ReactNode }) {
   return (
-    <main className="flex flex-1 flex-col items-center px-5 py-10">
+    <main id="main" className="flex flex-1 flex-col items-center px-5 py-10">
       <NearMeLogo />
       <div className="mt-8 w-full max-w-lg animate-fade-up rounded-3xl border border-white bg-white/80 p-6 shadow-2xl shadow-violet-500/10 backdrop-blur sm:p-10">
         <h1 className="text-3xl font-extrabold">{title}</h1>

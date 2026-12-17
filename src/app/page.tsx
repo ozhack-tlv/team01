@@ -9,7 +9,7 @@ export default function Home() {
       <Suspense>
         <AuthRedirect />
       </Suspense>
-      <main className="flex flex-1 flex-col items-center justify-center px-6 py-16 text-center">
+      <main id="main" className="flex flex-1 flex-col items-center justify-center px-6 py-16 text-center">
         <div className="animate-fade-up">
           <NearMeLogo size="xl" />
         </div>

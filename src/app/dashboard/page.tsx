@@ -59,7 +59,7 @@ async function Content() {
   return (
     <>
       <AppHeader user={user} />
-      <main className="mx-auto w-full max-w-5xl flex-1 px-6 pb-16 pt-4">
+      <main id="main" className="mx-auto w-full max-w-5xl flex-1 px-6 pb-16 pt-4">
         <h1 className="text-3xl font-extrabold sm:text-4xl">📊 {isProvider ? "לוח בקרה עסקי" : "הפעילות שלי"}</h1>
         <div className="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
           {isProvider ? (

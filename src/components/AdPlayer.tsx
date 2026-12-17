@@ -607,7 +607,7 @@ export function AdPlayer({ script }: { script: VideoScript }) {
   return (
     <div className="mx-auto w-full max-w-xs">
       <div className="relative overflow-hidden rounded-3xl shadow-2xl shadow-violet-500/30">
-        <canvas ref={canvas} width={W} height={H} className="block w-full" aria-label="סרטון פרסומת" />
+        <canvas ref={canvas} width={W} height={H} className="block w-full" role="img" aria-label={`סרטון פרסומת: ${script.scenes.map((s) => s.text).join(" ")}`} />
         {!playing && (
           <button
             onClick={play}
@@ -639,10 +639,10 @@ export function AdPlayer({ script }: { script: VideoScript }) {
         </div>
       )}
       {voiceOn && hasHebrew && !naturalVoice && (
-        <p className="mt-2 text-center text-xs text-slate-400">לקול הכי טבעי פתחו את האתר ב-Microsoft Edge (קולות Natural בעברית).</p>
+        <p className="mt-2 text-center text-xs text-slate-500">לקול הכי טבעי פתחו את האתר ב-Microsoft Edge (קולות Natural בעברית).</p>
       )}
       {voiceOn && !hasHebrew && (
-        <p className="mt-2 text-center text-xs text-slate-400">אין במכשיר הזה קול בעברית, הכתוביות מופיעות על המסך.</p>
+        <p className="mt-2 text-center text-xs text-slate-500">אין במכשיר הזה קול בעברית, הכתוביות מופיעות על המסך.</p>
       )}
     </div>
   );
