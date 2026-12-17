@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Gender } from "@/lib/gender";
+import { drawDemo } from "@/components/adDemos";
 import { themes, type Scene, type VideoScript } from "@/lib/video";
 
 // Animated promo video rendered live on a canvas: moving gradient scene, floating particles,
@@ -100,6 +101,13 @@ function visual(ctx: CanvasRenderingContext2D, th: Theme, script: VideoScript, i
   const cx = W / 2;
   const last = idx === script.scenes.length - 1;
   const pop = back(lt / 0.8);
+
+  if (scene.demo) {
+    drawDemo(ctx, scene.demo, lt, time, th.accent, th.via, cx, pop);
+    ctx.direction = "rtl";
+    ctx.textAlign = "center";
+    return;
+  }
 
   if (scene.montage?.length) {
     // Fast collage of all the screenshots: three tilted cards that keep cycling.
@@ -508,13 +516,69 @@ export function AdPlayer({ script }: { script: VideoScript }) {
     [],
   );
 
+  // Sound design: a soft ambient chord under the narration and a short swish at each scene change.
+  const audio = useRef<{ ctx: AudioContext; master: GainNode; oscs: OscillatorNode[] } | null>(null);
+  const startMusic = useCallback(() => {
+    if (audio.current || typeof AudioContext === "undefined") return;
+    const ctx = new AudioContext();
+    const master = ctx.createGain();
+    master.gain.setValueAtTime(0, ctx.currentTime);
+    master.gain.linearRampToValueAtTime(0.5, ctx.currentTime + 1.5);
+    master.connect(ctx.destination);
+    const oscs = [196, 246.94, 293.66, 392].map((f, i) => {
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = i % 2 ? "triangle" : "sine";
+      o.frequency.value = f;
+      g.gain.value = 0.012;
+      const lfo = ctx.createOscillator();
+      const lg = ctx.createGain();
+      lfo.frequency.value = 0.15 + i * 0.05;
+      lg.gain.value = 0.006;
+      lfo.connect(lg);
+      lg.connect(g.gain);
+      lfo.start();
+      o.connect(g);
+      g.connect(master);
+      o.start();
+      return o;
+    });
+    audio.current = { ctx, master, oscs };
+  }, []);
+  const stopMusic = useCallback(() => {
+    const au = audio.current;
+    if (!au) return;
+    audio.current = null;
+    au.master.gain.cancelScheduledValues(au.ctx.currentTime);
+    au.master.gain.linearRampToValueAtTime(0, au.ctx.currentTime + 0.4);
+    setTimeout(() => void au.ctx.close(), 600);
+  }, []);
+  const swish = useCallback(() => {
+    const au = audio.current;
+    if (!au) return;
+    const t = au.ctx.currentTime;
+    const o = au.ctx.createOscillator();
+    const g = au.ctx.createGain();
+    o.type = "triangle";
+    o.frequency.setValueAtTime(260, t);
+    o.frequency.exponentialRampToValueAtTime(980, t + 0.28);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.05, t + 0.08);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.32);
+    o.connect(g);
+    g.connect(au.master);
+    o.start(t);
+    o.stop(t + 0.35);
+  }, []);
+
   const stop = useCallback(() => {
+    stopMusic();
     cancelAnimationFrame(raf.current);
     setPlaying(false);
     clock.current.token++;
     if ("speechSynthesis" in window) window.speechSynthesis.cancel();
     if (recorder.current?.state === "recording") recorder.current.stop();
-  }, []);
+  }, [stopMusic]);
 
   const tick = useCallback(
     (now: number) => {
@@ -528,6 +592,7 @@ export function AdPlayer({ script }: { script: VideoScript }) {
       if (idx !== k.scene) {
         k.scene = idx;
         k.sceneReal = now;
+        if (live.current.voiceOn && k.time > 0.2) swish();
         if (voiceActive) speak(script.scenes[idx].say ?? script.scenes[idx].text.replace(/NearMe\+?/gi, "ניר מי פלוס"));
         else k.speechDone = true;
       }
@@ -553,7 +618,7 @@ export function AdPlayer({ script }: { script: VideoScript }) {
       render();
       raf.current = requestAnimationFrame((t) => loop.current(t));
     },
-    [render, script, speak, starts, stop, total],
+    [render, script, speak, starts, stop, swish, total],
   );
 
   useEffect(() => {
@@ -562,12 +627,14 @@ export function AdPlayer({ script }: { script: VideoScript }) {
 
   const play = useCallback(() => {
     const k = clock.current;
+    cancelAnimationFrame(raf.current);
     if (k.time >= total) k.time = 0;
     k.scene = -1;
     k.last = performance.now();
+    if (live.current.voiceOn) startMusic();
     setPlaying(true);
     raf.current = requestAnimationFrame((t) => loop.current(t));
-  }, [total]);
+  }, [startMusic, total]);
 
   // First frame + cleanup. Fonts are loaded first so the Hebrew text looks right.
   useEffect(() => {
@@ -601,13 +668,14 @@ export function AdPlayer({ script }: { script: VideoScript }) {
     return () => {
       alive = false;
       cancelAnimationFrame(raf.current);
+      stopMusic();
       k.token++;
       if ("speechSynthesis" in window) {
         window.speechSynthesis.cancel();
         if (onVoices) window.speechSynthesis.removeEventListener("voiceschanged", onVoices);
       }
     };
-  }, [render, script]);
+  }, [render, script, stopMusic]);
 
   const download = () => {
     const c = canvas.current;

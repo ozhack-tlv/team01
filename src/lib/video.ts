@@ -1,5 +1,6 @@
 // Builds the script of a provider's promo video. Pure functions, used on the server (saving)
 // and in the browser (live preview).
+import type { DemoKind } from "@/components/adDemos";
 import type { Gender } from "@/lib/gender";
 
 export const themes = {
@@ -12,7 +13,7 @@ export const themes = {
 export type ThemeKey = keyof typeof themes;
 export const isTheme = (t: string): t is ThemeKey => t in themes;
 
-export type Scene = { title: string; text: string; emoji: string; seconds: number; big?: string; say?: string; shot?: string; montage?: string[] };
+export type Scene = { title: string; text: string; emoji: string; seconds: number; big?: string; say?: string; shot?: string; montage?: string[]; demo?: DemoKind };
 
 export type VideoScript = {
   name: string;
@@ -118,17 +119,20 @@ export const siteAd: VideoScript = {
   intro: "logo",
   cta: "הצטרפו עכשיו ←",
   scenes: [
-    { title: "ברוכים הבאים", text: "שלום, וברוכים הבאים ל-NearMe+.", say: "שלום, וברוכים הבאים, לניר מי פלוס.", emoji: "📍", seconds: 4 },
-    { title: "מה זה?", text: "כאן מוצאים מורים, מאמנים, בייביסיטרים וצלמים, הכול במקום אחד.", emoji: "🧩", seconds: 6, shot: "/ad/categories.png" },
-    { title: "נרשמים בדקה", text: "נרשמים, עונים על כמה שאלות קצרות, ומקבלים התאמה אישית.", emoji: "📝", seconds: 6, shot: "/ad/survey.png" },
-    { title: "מחפשים ומסננים", text: "מחפשים לפי תחום, מחיר ומרחק, ורואים לכל נותן שירות אחוז התאמה.", emoji: "🔍", seconds: 6, shot: "/ad/cards.png" },
-    { title: "רואים במפה", text: "במפה רואים מי קרוב אליכם, כמה זה עולה, וכמה כוכבים יש לו.", emoji: "🗺️", seconds: 6, shot: "/ad/map.webp" },
-    { title: "קובעים ומשוחחים", text: "קובעים שיעור בלחיצה אחת, ואפשר גם לשלוח הודעה בצ׳אט.", emoji: "💬", seconds: 6 },
-    { title: "לוח בקרה", text: "בלוח הבקרה רואים את השיעורים, את ההוצאות ואת ההתקדמות.", emoji: "📊", seconds: 6, shot: "/ad/dashboard.png" },
-    { title: "שיעורי בית", text: "המורה נותן שיעורי בית, והתלמיד מסמן מה עשה, וכמה היה קשה.", emoji: "📚", seconds: 6 },
-    { title: "אפשר לסמוך", text: "יש ציון אמון, ביקורות אמיתיות ותג אימות לכל נותן שירות.", emoji: "🛡️", seconds: 6 },
-    { title: "סרטון משלהם", text: "ונותני השירות יוצרים לעצמם סרטון פרסומת, בלחיצת כפתור.", emoji: "🎬", seconds: 6, shot: "/ad/studio.png" },
-    { title: "הכול במקום אחד", text: "וזה רק חלק קטן ממה שיש כאן.", emoji: "✨", seconds: 5, montage: ["/ad/categories.png", "/ad/survey.png", "/ad/cards.png", "/ad/map.webp", "/ad/dashboard.png", "/ad/studio.png"] },
-    { title: "הצטרפו אלינו", text: "הצטרפו עכשיו ל-NearMe+.", say: "הצטרפו עכשיו, לניר מי פלוס.", emoji: "🚀", seconds: 4 },
+    { title: "ברוכים הבאים", text: "שלום, וברוכים הבאים לאתר NearMe+", say: "שלום, וברוכים הבאים, לניר מי פלוס.", emoji: "📍", seconds: 4 },
+    { title: "מכירים את זה?", text: "מחפשים מורה פרטי, מאמן או בייביסיטר, ולא יודעים למי לסמוך?", emoji: "🤔", seconds: 6 },
+    { title: "פתרון אחד", text: "כאן מוצאים נותני שירות מהשכונה, במקום אחד ובעברית.", emoji: "🧩", seconds: 6, shot: "/ad/categories.png" },
+    { title: "נרשמים בדקה", text: "נרשמים, עונים על שאלון קצר שמותאם לתחום, ואנחנו מכירים אתכם.", emoji: "📝", seconds: 6, shot: "/ad/survey.png" },
+    { title: "התאמה אישית", text: "האתר מראה מי מתאים לכם, עם אחוז התאמה, ומסביר למה.", emoji: "🎯", seconds: 7, demo: "search" },
+    { title: "מסננים בקלות", text: "מסננים לפי מחיר, מרחק, מגדר וסגנון הוראה, ורואים רק מה שמעניין.", emoji: "🔍", seconds: 6, shot: "/ad/cards.png" },
+    { title: "מי קרוב אליכם", text: "במפה רואים מי קרוב, כמה זה עולה, וכמה כוכבים יש לו.", emoji: "🗺️", seconds: 7, demo: "map" },
+    { title: "אפשר לסמוך", text: "ציון אמון מורכב משיעורים, ביקורות, זמן תגובה ואימות זהות, ולא רק מכוכבים.", emoji: "🛡️", seconds: 7, demo: "trust" },
+    { title: "שואלים ומקבלים", text: "יש שאלה? כותבים בצ׳אט, ומקבלים תשובה מיד.", emoji: "💬", seconds: 7, demo: "chat" },
+    { title: "קובעים בלחיצה", text: "בוחרים יום ושעה, המורה מאשר, ומשלמים בקלות.", emoji: "📅", seconds: 7, demo: "book" },
+    { title: "שיעורי בית", text: "אחרי השיעור יש שיעורי בית, והתלמיד מסמן מה עשה ועד כמה זה היה קשה.", emoji: "📚", seconds: 7, demo: "homework" },
+    { title: "הכול בלוח אחד", text: "בלוח הבקרה רואים שיעורים, הוצאות והתקדמות, ולמורים גם הכנסות.", emoji: "📊", seconds: 7, demo: "dashboard" },
+    { title: "סרטון משלהם", text: "ונותני השירות יוצרים לעצמם סרטון פרסומת, בלחיצת כפתור.", emoji: "🎬", seconds: 7, demo: "studio" },
+    { title: "הכול במקום אחד", text: "התאמה, אמון ונוחות, הכול במקום אחד.", emoji: "✨", seconds: 5, montage: ["/ad/categories.png", "/ad/survey.png", "/ad/cards.png", "/ad/map.webp", "/ad/dashboard.png", "/ad/studio.png"] },
+    { title: "הצטרפו אלינו", text: "הצטרפו עכשיו לאתר NearMe+", say: "הצטרפו עכשיו, לניר מי פלוס.", emoji: "🚀", seconds: 4 },
   ],
 };
