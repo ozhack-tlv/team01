@@ -5,9 +5,13 @@ export const isGender = (v: string): v is Gender => v === "male" || v === "femal
 
 // Resolves "מסביר/ה", "אוהב/ת", "דייק/ית" to the right form.
 // male: the part before "/", female: the part before "/" plus the ending after it.
+// A final letter becomes a regular letter when something is appended after it (הצטרף + ה = הצטרפה).
+const FINALS: Record<string, string> = { ך: "כ", ם: "מ", ן: "נ", ף: "פ", ץ: "צ" };
+const unfinal = (w: string) => w.slice(0, -1) + (FINALS[w.slice(-1)] ?? w.slice(-1));
+
 export function g(text: string, gender: Gender | null | undefined): string {
   return text.replace(/([֐-׿]+)\/([֐-׿]+)/g, (_m, left: string, right: string) =>
-    gender === "female" ? left + right : left,
+    gender === "female" ? unfinal(left) + right : left,
   );
 }
 

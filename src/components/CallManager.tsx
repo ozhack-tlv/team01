@@ -560,9 +560,13 @@ export function CallManager() {
   useEffect(() => {
     let stopped = false;
     let pause = 0;
+    let busy = false; // a slow request must not pile up more requests behind it
     const t = setInterval(async () => {
-      if (stopped || phaseRef.current !== "idle" || Date.now() < pause) return;
-      const { ok, status, data } = await api("GET", "/api/call?mode=incoming");
+      if (stopped || busy || phaseRef.current !== "idle" || Date.now() < pause) return;
+      busy = true;
+      const { ok, status, data } = await api("GET", "/api/call?mode=incoming").finally(() => {
+        busy = false;
+      });
       if (status === 401) pause = Date.now() + 30000;
       if (ok && data.call && phaseRef.current === "idle") {
         callId.current = data.call.id;
@@ -572,7 +576,7 @@ export function CallManager() {
         setP("ring-in");
         beginPolling();
       }
-    }, 3000);
+    }, 4000);
     return () => {
       stopped = true;
       clearInterval(t);
