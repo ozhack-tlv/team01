@@ -65,6 +65,9 @@ async function HomeContent() {
           </p>
 
           {user.role === "customer" && (
+            <Link href="/learn" className="mt-4 me-3 inline-flex items-center gap-2 rounded-2xl bg-violet-100 px-5 py-3 font-bold text-violet-800 hover:bg-violet-200">🎯 מסלול למידה</Link>
+          )}
+          {user.role === "customer" && (
             <Link href="/sos" className="mt-4 me-3 inline-flex items-center gap-2 rounded-2xl bg-rose-100 px-5 py-3 font-bold text-rose-800 hover:bg-rose-200">🚨 צריך מישהו עכשיו</Link>
           )}
           {user.role === "customer" && (
