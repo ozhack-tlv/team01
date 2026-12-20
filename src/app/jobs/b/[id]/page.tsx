@@ -5,7 +5,8 @@ import { AdPlayer } from "@/components/AdPlayer";
 import { Shell } from "@/components/nearme";
 import { AppHeader, VerifiedBadge } from "@/components/providers";
 import { requireUser } from "@/lib/auth";
-import { businessReviews, canReviewBusiness, getBusiness, jobsOf } from "@/lib/jobs";
+import { businessReviews, businessVisible, canReviewBusiness, getBusiness, jobsOf } from "@/lib/jobs";
+import { reportUser } from "../../safety";
 import { reviewBusiness } from "../../actions";
 import { getVideo } from "@/lib/videos";
 import { JobCard } from "../../parts";
@@ -25,6 +26,9 @@ async function Content({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const biz = await getBusiness(Number(id));
   if (!biz) notFound();
+  const mine = user.id === biz.id;
+  const visible = await businessVisible(biz.id);
+  if (!visible && !mine && !user.isAdmin) notFound();
   const jobs = (await jobsOf(biz.id)).filter((j) => j.status === "open");
   const video = await getVideo(biz.id);
   const reviews = await businessReviews(biz.id);
@@ -33,6 +37,9 @@ async function Content({ params }: { params: Promise<{ id: string }> }) {
     <>
       <AppHeader user={user} />
       <main id="main" className="mx-auto w-full max-w-3xl flex-1 px-6 pb-16 pt-4">
+        {mine && !biz.verified && (
+          <p className="mb-4 rounded-2xl bg-amber-50 p-4 font-semibold text-amber-900">⏳ העסק שלכם ממתין לאימות של צוות האתר. עד אז הוא והמשרות שלו לא מוצגים לבני נוער. נתקשר למספר שרשמתם.</p>
+        )}
         <div className="rounded-3xl border border-white bg-white/80 p-6 shadow-xl shadow-violet-500/10 sm:p-8">
           <p className="text-4xl">🏪</p>
           <h1 className="mt-2 flex flex-wrap items-center gap-3 text-3xl font-extrabold">{biz.name}{biz.verified && <VerifiedBadge />}</h1>
@@ -42,6 +49,13 @@ async function Content({ params }: { params: Promise<{ id: string }> }) {
           )}
           {biz.bio && <p className="mt-4 leading-8 text-slate-700">{biz.bio}</p>}
           {biz.phone && <p className="mt-3 text-sm text-slate-500">📞 {biz.phone}</p>}
+          {user.id !== biz.id && user.role === "customer" && (
+            <form action={reportUser} className="mt-3">
+              <input type="hidden" name="userId" value={biz.id} />
+              <input type="hidden" name="reason" value="דיווח מדף העסק" />
+              <button className="text-sm text-slate-500 hover:text-rose-600 hover:underline">🚩 דיווח על העסק</button>
+            </form>
+          )}
           {user.id !== biz.id && (
             <Link href={`/chat/${biz.id}`} className="mt-4 inline-block text-sm font-semibold text-violet-600 hover:underline">💬 שליחת הודעה לעסק</Link>
           )}

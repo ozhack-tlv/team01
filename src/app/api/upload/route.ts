@@ -1,6 +1,7 @@
 import { getCurrentUser } from "@/lib/auth";
 import { botAttachmentReply } from "@/lib/bot";
 import { sql } from "@/lib/db";
+import { mayContact } from "@/lib/jobs";
 import { saveFile } from "@/lib/files";
 
 const MEDIA_KINDS = ["gallery", "resume", "certificate", "portfolio"];
@@ -18,6 +19,7 @@ export async function POST(req: Request) {
     if (!Number.isSafeInteger(to) || to === user.id) return Response.json({ error: "נמען לא תקין" }, { status: 400 });
     const other = (await sql`select first_name, role, is_demo, gender from users where id = ${to}`)[0];
     if (!other || other.role === user.role) return Response.json({ error: "אי אפשר לשלוח לנמען הזה" }, { status: 403 });
+    if (user.role === "provider" && !(await mayContact(user.id, to))) return Response.json({ error: "אפשר לכתוב רק למי שהגיש מועמדות או פנה אליכם" }, { status: 403 });
     const saved = await saveFile(user.id, file);
     if (typeof saved === "string") return Response.json({ error: saved }, { status: 400 });
     const kind = file.type.startsWith("image/") ? "image" : file.type.startsWith("audio/") ? "voice" : "file";

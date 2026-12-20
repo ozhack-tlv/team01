@@ -8,6 +8,8 @@ import { Composer } from "./Composer";
 import { AppHeader } from "@/components/providers";
 import { requireUser } from "@/lib/auth";
 import { listMessages } from "@/lib/chat";
+import { getBusiness, mayContact } from "@/lib/jobs";
+import { reportUser } from "@/app/jobs/safety";
 import { sql } from "@/lib/db";
 import { AutoRefresh } from "../AutoRefresh";
 import { sendMessage } from "../actions";
@@ -32,6 +34,8 @@ async function Content({ params }: { params: Promise<{ id: string }> }) {
   const online = isOnline(rows[0].last_seen_at ? new Date(rows[0].last_seen_at as string).toISOString() : null, Boolean(rows[0].is_demo), otherId);
   const typing = Boolean(rows[0].typing);
   const messages = await listMessages(user.id, otherId);
+  const otherBiz = user.role === "customer" ? await getBusiness(otherId) : null;
+  const canSend = user.role === "customer" || (await mayContact(user.id, otherId));
   const send = sendMessage.bind(null, otherId);
   const time = (iso: string) => new Intl.DateTimeFormat("he-IL", { timeZone: "Asia/Jerusalem", hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
 
@@ -45,8 +49,23 @@ async function Content({ params }: { params: Promise<{ id: string }> }) {
           <h1 className="text-2xl font-extrabold">{name}</h1>
           {online && <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-sm font-semibold text-emerald-700">🟢 מחובר/ת</span>}
           <Link href={`/provider/${otherId}`} className="text-sm font-semibold text-violet-600 hover:underline">לפרופיל</Link>
-          <span className="me-auto"><CallButton to={otherId} /></span>
+          <span className="me-auto">{canSend && <CallButton to={otherId} />}</span>
         </div>
+        {otherBiz && (
+          <div className="mt-3 rounded-2xl bg-amber-50 p-4 text-sm leading-7 text-amber-900">
+            <p className="font-extrabold">🛡️ בטיחות בשיחה עם עסק</p>
+            <ul className="mt-1 list-disc ps-5">
+              <li>אף עסק לא מבקש תשלום, מסמכים אישיים או פרטי בנק כדי להתקבל לעבודה.</li>
+              <li>נפגשים רק במקום ציבורי ובידיעת ההורים, או בשיחת וידאו כאן.</li>
+              <li>מרגישים לא נוח? מפסיקים לענות ומדווחים.</li>
+            </ul>
+            <form action={reportUser} className="mt-2">
+              <input type="hidden" name="userId" value={otherId} />
+              <input type="hidden" name="reason" value="דיווח מהצ׳אט" />
+              <button className="font-semibold text-rose-700 hover:underline">🚩 דיווח על העסק</button>
+            </form>
+          </div>
+        )}
         <div className="mt-4 flex min-h-[320px] flex-1 flex-col gap-2 rounded-3xl bg-white/70 p-5">
           {messages.length === 0 && <p className="m-auto text-slate-500">כתבו את ההודעה הראשונה 👋</p>}
           {messages.map((m) => (
@@ -70,7 +89,7 @@ async function Content({ params }: { params: Promise<{ id: string }> }) {
           ))}
         </div>
         {typing && <p role="status" className="mt-2 text-sm text-slate-500">{name} מקליד/ה...</p>}
-        <Composer otherId={otherId} send={send} />
+        {canSend ? <Composer otherId={otherId} send={send} /> : <p className="mt-3 rounded-2xl bg-slate-100 p-4 text-center text-sm text-slate-600">אפשר לכתוב רק למי שהגיש מועמדות למשרה שלכם או פנה אליכם קודם.</p>}
       </main>
     </>
   );

@@ -99,6 +99,7 @@ export async function AppHeader({ user }: { user: CurrentUser }) {
     { href: "/bookings", label: "הזמנות", icon: "📅", badge: pending },
     { href: "/calendar", label: "יומן", icon: "🗓️" },
     ...(user.role === "customer" ? [{ href: "/favorites", label: "מועדפים", icon: "❤️" }, { href: "/jobs", label: "עבודות", icon: "💼" }, { href: "/sos", label: "צריך עכשיו", icon: "🚨" }, { href: "/learn", label: "מסלול למידה", icon: "🎯" }] : []),
+    ...(user.isAdmin ? [{ href: "/admin", label: "ניהול ובטיחות", icon: "🛡️" }] : []),
     ...(isBiz ? [{ href: "/jobs/mine", label: "המשרות שלי", icon: "💼" }] : []),
     { href: "/homework", label: "שיעורי בית", icon: "📚" },
     { href: "/dashboard", label: "לוח בקרה", icon: "📊" },

@@ -5,7 +5,7 @@ import { btnGhost, Shell } from "@/components/nearme";
 import { AppHeader, VerifiedBadge } from "@/components/providers";
 import { requireUser } from "@/lib/auth";
 import { sql } from "@/lib/db";
-import { applicationLabel, applicationStatus, getJob } from "@/lib/jobs";
+import { applicationLabel, applicationStatus, businessVisible, getJob, REPORT_LIMIT } from "@/lib/jobs";
 import { getAnswers } from "@/lib/providers";
 import { str } from "@/lib/survey";
 import { reportJob, setJobStatus } from "../actions";
@@ -27,7 +27,11 @@ async function JobContent({ params }: { params: Promise<{ id: string }> }) {
   const job = await getJob(Number(id));
   if (!job) notFound();
   const owner = user.id === job.businessId;
+  if (!owner && !user.isAdmin && !(await businessVisible(job.businessId))) notFound();
+  const jobReports = (await sql`select count(*)::int as n from job_reports where job_id = ${job.id}`)[0].n as number;
+  if (!owner && !user.isAdmin && jobReports >= REPORT_LIMIT) notFound();
   const age = user.role === "customer" ? Number(str(await getAnswers(user.id), "age")) || 0 : 0;
+  const needsConsent = user.role === "customer" && age < 18;
   const status = user.role === "customer" ? await applicationStatus(job.id, user.id) : null;
   const reported = user.role === "customer" ? (await sql`select 1 from job_reports where job_id = ${job.id} and reporter_id = ${user.id}`).length > 0 : false;
   const tooYoung = user.role === "customer" && age < job.minAge;
@@ -78,7 +82,7 @@ async function JobContent({ params }: { params: Promise<{ id: string }> }) {
             ) : tooYoung ? (
               <p className="rounded-2xl bg-rose-50 p-4 font-semibold text-rose-700">המשרה מיועדת לגיל {job.minAge} ומעלה.</p>
             ) : (
-              <ApplyForm jobId={job.id} />
+              <ApplyForm jobId={job.id} needsConsent={needsConsent} />
             )}
           </div>
           {user.role === "customer" && (

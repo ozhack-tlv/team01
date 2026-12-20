@@ -120,7 +120,8 @@ export async function listOpenJobs(): Promise<Job[]> {
     select j.id as job_id, j.title, j.description, j.min_age, j.hourly_pay, j.days, j.hours, j.openings, j.status, j.created_at,
            u.id, u.first_name, u.last_name, u.verified, p.answers, 0 as applicants, 0 as new_applicants
     from jobs j join users u on u.id = j.business_id join profiles p on p.user_id = u.id
-    where j.status = 'open' and (select count(*) from job_reports r where r.job_id = j.id) < ${REPORT_LIMIT}
+    where j.status = 'open' and u.verified and not u.suspended and (select count(*) from job_reports r where r.job_id = j.id) < ${REPORT_LIMIT}
+      and (select count(*) from user_reports x where x.reported_id = u.id) < ${REPORT_LIMIT}
     order by j.created_at desc limit 100`;
   return rows.map(toJob);
 }
@@ -220,7 +221,33 @@ export async function openJobsByBusiness(age: number): Promise<{ business: Busin
   const rows = await sql`
     select u.id, u.first_name, u.last_name, u.verified, p.answers, count(*)::int as n, max(j.hourly_pay) as max_pay, min(j.min_age) as min_age
     from jobs j join users u on u.id = j.business_id join profiles p on p.user_id = u.id
-    where j.status = 'open' and j.min_age <= ${age} and (select count(*) from job_reports r where r.job_id = j.id) < ${REPORT_LIMIT}
+    where j.status = 'open' and u.verified and not u.suspended and j.min_age <= ${age} and (select count(*) from job_reports r where r.job_id = j.id) < ${REPORT_LIMIT}
+      and (select count(*) from user_reports x where x.reported_id = u.id) < ${REPORT_LIMIT}
     group by u.id, u.first_name, u.last_name, u.verified, p.answers`;
   return rows.map((r) => ({ business: toBusiness(r), count: Number(r.n), maxPay: Number(r.max_pay), minAge: Number(r.min_age) }));
+}
+
+// A business may write (or call) only people who applied to one of its jobs or who wrote to it first.
+export async function mayContact(senderId: number, receiverId: number): Promise<boolean> {
+  if (!(await isBusiness(senderId))) return true;
+  const rows = await sql`
+    select 1 from job_applications a join jobs j on j.id = a.job_id where j.business_id = ${senderId} and a.applicant_id = ${receiverId}
+    union all
+    select 1 from messages m where m.sender_id = ${receiverId} and m.receiver_id = ${senderId}
+    limit 1`;
+  return rows.length > 0;
+}
+
+export async function userReportCount(userId: number): Promise<number> {
+  const rows = await sql`select count(*)::int as n from user_reports where reported_id = ${userId}`;
+  return Number(rows[0].n);
+}
+
+// A business page and its jobs are public only when the team verified it, it is not suspended and not reported many times.
+export async function businessVisible(id: number): Promise<boolean> {
+  const rows = await sql`
+    select u.verified, u.suspended, (select count(*)::int from user_reports x where x.reported_id = u.id) as reports
+    from users u where u.id = ${id}`;
+  const r = rows[0];
+  return Boolean(r && r.verified && !r.suspended && Number(r.reports) < REPORT_LIMIT);
 }

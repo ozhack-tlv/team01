@@ -57,12 +57,13 @@ export async function signIn(_prev: FormState, formData: FormData): Promise<Form
   let userId: number;
   try {
     const rows = await sql`
-      select id, password_hash from users
+      select id, password_hash, suspended from users
       where lower(email) = ${login} or lower(username) = ${login} limit 1`;
     const user = rows[0];
     if (!user || !(await verifyPassword(password, user.password_hash))) {
       return { error: "הפרטים לא נכונים. נסו שוב", values };
     }
+    if (user.suspended) return { error: "החשבון הושעה. אפשר לפנות לצוות האתר", values };
     userId = Number(user.id);
     await createSession(userId);
   } catch {

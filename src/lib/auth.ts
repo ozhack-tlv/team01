@@ -23,6 +23,7 @@ export type CurrentUser = {
   role: Role;
   gender: Gender | null;
   onboarded: boolean;
+  isAdmin: boolean;
 };
 
 function scryptAsync(password: string, salt: Buffer): Promise<Buffer> {
@@ -136,12 +137,12 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
 
 async function userByToken(token: string): Promise<CurrentUser | null> {
   const rows = await sql`
-    select u.id, u.first_name, u.last_name, u.username, u.email, u.role, u.gender,
+    select u.id, u.first_name, u.last_name, u.username, u.email, u.role, u.gender, u.is_admin,
            (p.user_id is not null) as onboarded
     from sessions s
     join users u on u.id = s.user_id
     left join profiles p on p.user_id = u.id
-    where s.token_hash = ${tokenHash(token)} and s.expires_at > now()`;
+    where s.token_hash = ${tokenHash(token)} and s.expires_at > now() and not u.suspended`;
   const r = rows[0];
   if (!r) return null;
   return {
@@ -153,6 +154,7 @@ async function userByToken(token: string): Promise<CurrentUser | null> {
     role: r.role,
     gender: r.gender === "male" || r.gender === "female" ? r.gender : null,
     onboarded: Boolean(r.onboarded),
+    isAdmin: Boolean(r.is_admin),
   };
 }
 

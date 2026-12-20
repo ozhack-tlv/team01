@@ -1,4 +1,5 @@
 import { getUserForRequest } from "@/lib/auth";
+import { mayContact } from "@/lib/jobs";
 import { sql } from "@/lib/db";
 import { botReply } from "@/lib/bot";
 import { g } from "@/lib/gender";
@@ -60,6 +61,7 @@ export async function POST(req: Request) {
     if (!Number.isSafeInteger(to) || to === user.id) return json({ error: "נמען לא תקין" }, 400);
     const other = (await sql`select u.first_name, u.last_name, u.role, u.is_demo, u.gender, p.answers from users u left join profiles p on p.user_id = u.id where u.id = ${to}`)[0];
     if (!other || other.role === user.role) return json({ error: "אי אפשר להתקשר למשתמש הזה" }, 403);
+    if (user.role === "provider" && !(await mayContact(user.id, to))) return json({ error: "אפשר להתקשר רק למי שהגיש מועמדות או פנה אליכם" }, 403);
     await expireOld();
     await sql`update calls set status = 'ended', ended_at = now() where caller_id = ${user.id} and status in ('ringing', 'active')`;
     const demo = Boolean(other.is_demo) && other.role === "provider";

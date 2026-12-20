@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { sql } from "@/lib/db";
-import { canReviewBusiness, getBusiness, getJob, jobsOf } from "@/lib/jobs";
+import { businessVisible, canReviewBusiness, getBusiness, getJob, jobsOf } from "@/lib/jobs";
 import { getAnswers } from "@/lib/providers";
 import { isTheme } from "@/lib/video";
 import { buildBusinessScript } from "@/lib/videos";
@@ -57,9 +57,10 @@ export async function applyToJob(_prev: JobState, fd: FormData): Promise<JobStat
   if (user.role !== "customer") return { error: "רק לקוחות יכולים להגיש מועמדות" };
   const id = num(fd.get("id"));
   const job = await getJob(id);
-  if (!job || job.status !== "open") return { error: "המשרה כבר לא פתוחה" };
+  if (!job || job.status !== "open" || !(await businessVisible(job.businessId))) return { error: "המשרה כבר לא פתוחה" };
   const age = Number(str(await getAnswers(user.id), "age"));
   if (!age || age < job.minAge) return { error: `המשרה מיועדת לגיל ${job.minAge} ומעלה` };
+  if (age < 18 && fd.get("consent") !== "on") return { error: "מתחת לגיל 18 צריך לאשר שההורים יודעים ומסכימים" };
   const message = String(fd.get("message") ?? "").trim().slice(0, 500);
   const done = await sql`
     insert into job_applications (job_id, applicant_id, message) values (${id}, ${user.id}, ${message})

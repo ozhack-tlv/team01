@@ -6,7 +6,7 @@ import { applyToJob, createJob, saveBusinessVideo, type JobState } from "./actio
 import { themes, type ThemeKey } from "@/lib/video";
 import { EXTRA_OVER_MINIMUM, legalMinimum, minimumPayFor } from "@/lib/wage";
 
-export function ApplyForm({ jobId }: { jobId: number }) {
+export function ApplyForm({ jobId, needsConsent }: { jobId: number; needsConsent: boolean }) {
   const [state, action, pending] = useActionState<JobState, FormData>(applyToJob, {});
   if (state.ok) return <p className="rounded-2xl bg-emerald-50 p-4 font-semibold text-emerald-700">✅ המועמדות נשלחה! העסק יעדכן אותך כאן ובהתראות.</p>;
   return (
@@ -14,6 +14,12 @@ export function ApplyForm({ jobId }: { jobId: number }) {
       <input type="hidden" name="id" value={jobId} />
       <label htmlFor="message" className="font-semibold">כמה מילים על עצמכם (לא חובה)</label>
       <textarea id="message" name="message" rows={3} maxLength={500} placeholder="למה מתאים לכם? יש ניסיון? מתי אתם פנויים?" className={`${inputClass} resize-none`} />
+      {needsConsent && (
+        <label className="flex items-start gap-3 rounded-2xl bg-amber-50 p-4 text-sm">
+          <input type="checkbox" name="consent" required className="mt-1 h-5 w-5" />
+          <span>ההורים שלי יודעים שאני מגיש/ה מועמדות לעבודה הזו ומסכימים. (מתחת לגיל 18 נדרש אישור הורים)</span>
+        </label>
+      )}
       {state.error && <p role="alert" className="text-sm font-semibold text-rose-600">{state.error}</p>}
       <button disabled={pending} className={btnPrimary}>{pending ? "שולח..." : "הגשת מועמדות"}</button>
     </form>
