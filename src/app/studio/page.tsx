@@ -4,6 +4,10 @@ import { Shell } from "@/components/nearme";
 import { AppHeader } from "@/components/providers";
 import { requireUser } from "@/lib/auth";
 import { getProvider } from "@/lib/providers";
+import { AdPlayer } from "@/components/AdPlayer";
+import { getBusiness } from "@/lib/jobs";
+import { deleteBusinessVideo } from "@/app/jobs/actions";
+import { BusinessVideoForm } from "@/app/jobs/forms";
 import { str } from "@/lib/survey";
 import { getVideo, videoBase } from "@/lib/videos";
 import { deleteVideo } from "./actions";
@@ -22,6 +26,26 @@ export default function StudioPage() {
 async function StudioContent() {
   const user = await requireUser();
   if (user.role !== "provider") redirect("/home");
+  const biz = await getBusiness(user.id);
+  if (biz) {
+    const savedBiz = await getVideo(user.id);
+    return (
+      <>
+        <AppHeader user={user} />
+        <main id="main" className="mx-auto w-full max-w-3xl flex-1 px-6 pb-16 pt-4">
+          <h1 className="text-3xl font-extrabold sm:text-4xl">🎬 סרטון לעסק</h1>
+          <p className="mt-2 text-slate-500">הסרטון נבנה אוטומטית מפרטי העסק והמשרות הפתוחות שלכם, עם כתוביות וקריינות, ומוצג בדף העסק.</p>
+          <div className="mt-8"><BusinessVideoForm initialTheme={savedBiz?.theme ?? "neon"} hasSaved={Boolean(savedBiz)} /></div>
+          {savedBiz && (
+            <div className="mt-8">
+              <AdPlayer script={savedBiz.script} />
+              <form action={deleteBusinessVideo} className="mt-6"><button className="text-sm font-semibold text-rose-600 hover:underline">מחיקת הסרטון</button></form>
+            </div>
+          )}
+        </main>
+      </>
+    );
+  }
   const me = await getProvider(user.id);
   if (!me) redirect("/home");
   const saved = await getVideo(user.id);

@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
+import { isBusiness } from "@/lib/jobs";
 import { Suspense } from "react";
 import { BookingForm } from "@/app/bookings/forms";
 import { replyReview } from "@/app/bookings/actions";
@@ -90,7 +91,10 @@ async function ProfileContent({ params }: { params: Promise<{ id: string }> }) {
   const user = await requireUser();
   const { id } = await params;
   const p = await getProvider(Number(id));
-  if (!p) notFound();
+  if (!p) {
+    if (await isBusiness(Number(id))) redirect(`/jobs/b/${Number(id)}`);
+    notFound();
+  }
   const reviews = await listReviews(p.id);
   const video = await getVideo(p.id);
   const media = await listMedia(p.id);

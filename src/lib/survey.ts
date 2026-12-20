@@ -300,6 +300,38 @@ const phoneStep = (provider: boolean): Step => ({
   ],
 });
 
+// A provider who is a business looking for employees (job board) instead of a teacher / coach.
+export const BUSINESS_KIND = "עסק שמחפש עובדים";
+export const businessTypes = ["קיוסק / מכולת", "קפה / מסעדה", "חנות", "מכון כושר / ספורט", "מועדון / פעילות לילדים", "אחר"];
+
+const kindStep: Step = {
+  id: "kind",
+  emoji: "🧭",
+  title: "מה אתם?",
+  subtitle: "אפשר להציע שירות (מורה, מאמן, בייביסיטר...) או לפרסם משרות כעסק",
+  questions: [single("kind", "בחרו", ["נותן שירות (מורה, מאמן ועוד)", BUSINESS_KIND])],
+};
+
+const businessSteps: Step[] = [
+  {
+    id: "biz",
+    emoji: "🏪",
+    title: "פרטי העסק",
+    subtitle: "כך בני נוער יכירו את העסק לפני שהם מגישים מועמדות",
+    questions: [
+      text("bizName", "שם העסק", "למשל: קפה השכונה", true),
+      single("bizType", "סוג העסק", businessTypes),
+      text("city", "באיזו עיר?", "תל אביב", true),
+      text("neighborhood", "באיזו שכונה?", "למשל: נווה צדק", true),
+      text("address", "כתובת (רחוב ומספר)", "למשל: דיזנגוף 10"),
+      { id: "phone", label: "טלפון ליצירת קשר", type: "tel", required: true, placeholder: "050-0000000" },
+      area("bio", "ספרו על העסק בכמה משפטים", "מה העסק עושה ואיך האווירה אצלכם", true),
+    ],
+  },
+];
+
+export const isBusinessAnswers = (a: Answers) => a.kind === BUSINESS_KIND;
+
 export function stepsFor(role: Role, answers: Answers): Step[] {
   if (role === "customer") {
     const chosen = (Array.isArray(answers.categories) ? answers.categories : []).filter((c) => perCategory[c]);
@@ -342,8 +374,10 @@ export function stepsFor(role: Role, answers: Answers): Step[] {
     ];
   }
 
+  if (isBusinessAnswers(answers)) return [kindStep, ...businessSteps];
   const profession = typeof answers.profession === "string" ? answers.profession : "";
   return [
+    kindStep,
     basicsStep(true),
     phoneStep(true),
     {

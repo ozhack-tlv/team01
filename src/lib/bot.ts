@@ -6,6 +6,9 @@ import { list, str, type Answers } from "@/lib/survey";
 const has = (t: string, words: string[]) => words.some((w) => t.includes(w));
 
 export function botReply(message: string, firstName: string, a: Answers, gender: Gender | null): string {
+  if (a.kind === "עסק שמחפש עובדים") {
+    return "תודה שפנית! קיבלנו את ההודעה. נשמח לראות את המועמדות שלך במשרה ונחזור אליך בקרוב לתיאום ראיון קצר.";
+  }
   const t = message.toLowerCase().replace(/[?!.,]/g, " ");
   const price = Number(str(a, "price")) || 0;
   const days = list(a, "days");

@@ -31,5 +31,6 @@ export async function saveSurvey(answersJson: string) {
     values (${user.id}, ${JSON.stringify(answers)}::jsonb)
     on conflict (user_id) do update set answers = excluded.answers, completed_at = now()`;
   // Customers land on their matches (with all the filters); providers on the home page.
+  if (user.role === "provider" && answers.kind === "עסק שמחפש עובדים") redirect("/jobs/mine");
   redirect(user.role === "customer" && Array.isArray(answers.categories) && answers.categories.length ? "/search?me=1" : "/home");
 }

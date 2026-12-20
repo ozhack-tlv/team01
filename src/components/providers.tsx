@@ -6,6 +6,7 @@ import { g } from "@/lib/gender";
 import { TabIdentity } from "@/components/TabIdentity";
 import { MenuDrawer, type MenuItem } from "@/components/MenuDrawer";
 import { getNotifications } from "@/lib/notifications";
+import { isBusiness } from "@/lib/jobs";
 import { kmLabel } from "@/lib/geo";
 import { pendingCountFor } from "@/lib/bookings";
 import type { Match } from "@/lib/match";
@@ -87,6 +88,7 @@ export async function AppHeader({ user }: { user: CurrentUser }) {
     }
   }
   const others = await otherAccounts(user.id);
+  const isBiz = user.role === "provider" ? await isBusiness(user.id).catch(() => false) : false;
   const link = "rounded-xl px-3 py-2 text-slate-600 hover:bg-white/70";
   const items: MenuItem[] = [
     { href: "/home", label: "בית", icon: "🏠" },
@@ -96,14 +98,15 @@ export async function AppHeader({ user }: { user: CurrentUser }) {
     { href: "/notifications", label: "התראות", icon: "🔔", badge: unread },
     { href: "/bookings", label: "הזמנות", icon: "📅", badge: pending },
     { href: "/calendar", label: "יומן", icon: "🗓️" },
-    ...(user.role === "customer" ? [{ href: "/favorites", label: "מועדפים", icon: "❤️" }] : []),
+    ...(user.role === "customer" ? [{ href: "/favorites", label: "מועדפים", icon: "❤️" }, { href: "/jobs", label: "עבודות", icon: "💼" }] : []),
+    ...(isBiz ? [{ href: "/jobs/mine", label: "המשרות שלי", icon: "💼" }] : []),
     { href: "/homework", label: "שיעורי בית", icon: "📚" },
     { href: "/dashboard", label: "לוח בקרה", icon: "📊" },
     { href: "/account", label: "החשבון שלי", icon: "⚙️" },
     ...(user.role === "provider"
       ? [
           { href: "/studio", label: "סרטון פרסומת", icon: "🎬" },
-          { href: `/provider/${user.id}`, label: "הפרופיל שלי", icon: "👤" },
+          { href: isBiz ? `/jobs/b/${user.id}` : `/provider/${user.id}`, label: isBiz ? "דף העסק" : "הפרופיל שלי", icon: "👤" },
         ]
       : []),
   ];

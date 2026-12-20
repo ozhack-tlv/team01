@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
+import { isBusiness } from "@/lib/jobs";
 import { Suspense } from "react";
 import { btnPrimary, inputClass, Shell } from "@/components/nearme";
 import { AppHeader, ProviderCard } from "@/components/providers";
@@ -21,6 +23,7 @@ export default function HomePage() {
 
 async function HomeContent() {
   const user = await requireUser();
+  if (user.role === "provider" && (await isBusiness(user.id))) redirect("/jobs/mine");
   const providers = await listProviders();
   const mine = user.role === "customer" ? await getAnswers(user.id) : {};
   const chosen = categoriesOf(mine).filter((c) => categoryById(c));
@@ -61,6 +64,9 @@ async function HomeContent() {
               : "מה מחפשים היום?"}
           </p>
 
+          {user.role === "customer" && (
+            <Link href="/jobs" className="mt-4 inline-flex items-center gap-2 rounded-2xl bg-amber-100 px-5 py-3 font-bold text-amber-900 hover:bg-amber-200">💼 מחפשים עבודה? עסקים בסביבה מחפשים עובדים</Link>
+          )}
           <form action="/search" className="mt-6 flex flex-col gap-3 sm:flex-row">
             <input
               name="q"

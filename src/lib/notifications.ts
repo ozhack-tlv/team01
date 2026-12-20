@@ -15,6 +15,11 @@ export async function getNotifications(userId: number, role: "customer" | "provi
   for (const r of msgs) out.push({ icon: "💬", text: `${r.name}: ${r.n === 1 ? "הודעה חדשה" : `${r.n} הודעות חדשות`}`, href: `/chat/${r.sender_id}`, at: iso(r.at) });
 
   if (role === "provider") {
+    const apps = await sql`
+      select a.id, a.job_id, j.title, u.first_name || ' ' || u.last_name as name, a.created_at as at
+      from job_applications a join jobs j on j.id = a.job_id join users u on u.id = a.applicant_id
+      where j.business_id = ${userId} and a.status = 'new' order by a.created_at desc limit 10`;
+    for (const r of apps) out.push({ icon: "💼", text: `${r.name} הגיש/ה מועמדות למשרה: ${r.title}`, href: `/jobs/${r.job_id}/applicants`, at: iso(r.at) });
     const pend = await sql`
       select b.id, u.first_name || ' ' || u.last_name as name, b.booking_date::text as d, b.slot, b.created_at as at
       from bookings b join users u on u.id = b.customer_id
@@ -31,6 +36,15 @@ export async function getNotifications(userId: number, role: "customer" | "provi
       where h.provider_id = ${userId} and h.done_at > now() - interval '7 days' order by h.done_at desc limit 5`;
     for (const r of hw) out.push({ icon: "✅", text: `${r.name} השלים/ה "${r.title}" (קושי ${r.difficulty}/5)`, href: "/homework", at: iso(r.at) });
   } else {
+    const jobUpd = await sql`
+      select a.status, j.id as job_id, j.title, a.updated_at as at
+      from job_applications a join jobs j on j.id = a.job_id
+      where a.applicant_id = ${userId} and a.status <> 'new' and a.updated_at > now() - interval '7 days'
+      order by a.updated_at desc limit 5`;
+    for (const r of jobUpd) {
+      const t = r.status === "hired" ? "התקבלת למשרה" : r.status === "invited" ? "הוזמנת לראיון למשרה" : "המועמדות שלך לא התקבלה למשרה";
+      out.push({ icon: r.status === "hired" ? "🎉" : r.status === "invited" ? "📞" : "😕", text: `${t}: ${r.title}`, href: `/jobs/${r.job_id}`, at: iso(r.at) });
+    }
     const upd = await sql`
       select b.status, u.first_name || ' ' || u.last_name as name, b.updated_at as at
       from bookings b join users u on u.id = b.provider_id

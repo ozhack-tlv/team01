@@ -105,7 +105,7 @@ export async function listProviders(): Promise<Provider[]> {
              count(*)::int as total_requests
       from bookings group by provider_id
     ) b on b.provider_id = u.id
-    where u.role = 'provider'
+    where u.role = 'provider' and coalesce(p.answers->>'kind', '') <> 'עסק שמחפש עובדים'
     order by p.completed_at desc
     limit 300`;
   return rows.map(toProvider);

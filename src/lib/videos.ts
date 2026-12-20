@@ -33,3 +33,25 @@ export function videoBase(p: Provider, voice: "male" | "female"): Omit<VideoInpu
     highlights,
   };
 }
+
+// Promo video of a business that is hiring: built from its real details and open jobs.
+export function buildBusinessScript(
+  b: { name: string; type: string; city: string },
+  jobs: { title: string; pay: number; minAge: number }[],
+  note: string,
+  theme: ThemeKey,
+  voice: "male" | "female",
+): VideoScript {
+  const scenes: VideoScript["scenes"] = [];
+  const add = (title: string, text: string, emoji: string, big?: string) =>
+    scenes.push({ title, text, emoji, seconds: Math.round(Math.max(2.8, text.split(/\s+/).length * 0.5 + 1.2) * 10) / 10, ...(big ? { big } : {}) });
+  add("מחפשים עובדים!", `${b.name}${b.city ? ` ב${b.city}` : ""} מחפשים עובדים חדשים.`, "💼");
+  if (b.type) add("מי אנחנו", `${b.type}${b.city ? ` ב${b.city}` : ""}. מקום טוב להתחיל בו לעבוד.`, "🏪");
+  for (const j of jobs.slice(0, 3)) {
+    add(j.title.slice(0, 40), `${j.title}: ${j.pay > 0 ? `${j.pay} שקלים לשעה` : "שכר לפי הסכמה"}, מגיל ${j.minAge}.`, "💰", j.pay > 0 ? `₪${j.pay}` : undefined);
+  }
+  const sentences = note.split(/(?<=[.!?])\s+|\n+/).map((s) => s.trim()).filter((s) => s.length > 2).slice(0, 2);
+  for (const s of sentences) add("עוד משהו", s.slice(0, 140), "⭐");
+  add("מחכים לכם!", "הגישו מועמדות עכשיו ב-NearMe פלוס.", "🚀");
+  return { name: b.name, profession: "עסק שמחפש עובדים", theme, voice, scenes, intro: "logo", cta: "להגשת מועמדות ←" };
+}
