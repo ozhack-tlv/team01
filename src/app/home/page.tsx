@@ -65,6 +65,9 @@ async function HomeContent() {
           </p>
 
           {user.role === "customer" && (
+            <Link href="/sos" className="mt-4 me-3 inline-flex items-center gap-2 rounded-2xl bg-rose-100 px-5 py-3 font-bold text-rose-800 hover:bg-rose-200">🚨 צריך מישהו עכשיו</Link>
+          )}
+          {user.role === "customer" && (
             <Link href="/jobs" className="mt-4 inline-flex items-center gap-2 rounded-2xl bg-amber-100 px-5 py-3 font-bold text-amber-900 hover:bg-amber-200">💼 מחפשים עבודה? עסקים בסביבה מחפשים עובדים</Link>
           )}
           <form action="/search" className="mt-6 flex flex-col gap-3 sm:flex-row">

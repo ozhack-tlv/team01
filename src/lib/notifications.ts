@@ -1,5 +1,8 @@
 import "server-only";
 import { sql } from "@/lib/db";
+import { getAnswers } from "@/lib/providers";
+import { openSosFor } from "@/lib/sos";
+import { categoryById, str } from "@/lib/survey";
 
 export type Notice = { icon: string; text: string; href: string; at: string };
 
@@ -15,6 +18,10 @@ export async function getNotifications(userId: number, role: "customer" | "provi
   for (const r of msgs) out.push({ icon: "💬", text: `${r.name}: ${r.n === 1 ? "הודעה חדשה" : `${r.n} הודעות חדשות`}`, href: `/chat/${r.sender_id}`, at: iso(r.at) });
 
   if (role === "provider") {
+    const mineAns = await getAnswers(userId);
+    for (const s of await openSosFor(userId, str(mineAns, "profession"), str(mineAns, "city"))) {
+      out.push({ icon: "🚨", text: `${s.customerName} צריך/ה עזרה עכשיו ב${categoryById(s.category)?.label ?? "תחום שלכם"}`, href: `/sos/${s.id}`, at: s.createdAt });
+    }
     const apps = await sql`
       select a.id, a.job_id, j.title, u.first_name || ' ' || u.last_name as name, a.created_at as at
       from job_applications a join jobs j on j.id = a.job_id join users u on u.id = a.applicant_id
@@ -36,6 +43,11 @@ export async function getNotifications(userId: number, role: "customer" | "provi
       where h.provider_id = ${userId} and h.done_at > now() - interval '7 days' order by h.done_at desc limit 5`;
     for (const r of hw) out.push({ icon: "✅", text: `${r.name} השלים/ה "${r.title}" (קושי ${r.difficulty}/5)`, href: "/homework", at: iso(r.at) });
   } else {
+    const sosAns = await sql`
+      select s.id, s.category, count(r.id)::int as n, max(r.created_at) as at
+      from sos_requests s join sos_responses r on r.request_id = s.id
+      where s.customer_id = ${userId} and s.status = 'open' and s.created_at > now() - interval '3 hours' group by s.id, s.category`;
+    for (const r of sosAns) out.push({ icon: "✋", text: `${r.n} נותני שירות פנויים ענו לבקשה הדחופה שלכם`, href: `/sos/${r.id}`, at: iso(r.at) });
     const jobUpd = await sql`
       select a.status, j.id as job_id, j.title, a.updated_at as at
       from job_applications a join jobs j on j.id = a.job_id
