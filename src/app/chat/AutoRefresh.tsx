@@ -11,6 +11,8 @@ export function AutoRefresh() {
   const router = useRouter();
   useEffect(() => {
     const t = setInterval(async () => {
+      // A window in the background does not refresh: it would flip the shared session cookie.
+      if (!document.hasFocus()) return;
       const mine = Number(sessionStorage.getItem("nm_uid"));
       if (mine) await ensureAccountAction(mine).catch(() => {});
       router.refresh();
