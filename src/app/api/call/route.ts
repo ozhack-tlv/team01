@@ -1,5 +1,9 @@
 import { getUserForRequest } from "@/lib/auth";
 import { sql } from "@/lib/db";
+import { botReply } from "@/lib/bot";
+import { g } from "@/lib/gender";
+import type { Answers } from "@/lib/survey";
+import { topKeywords } from "@/lib/keywords";
 
 // Video call signaling. Messages are exchanged through the database (polling), because
 // serverless hosting has no long-lived connections. The media itself goes peer to peer.
@@ -54,7 +58,7 @@ export async function POST(req: Request) {
   if (action === "start") {
     const to = Number(body.to);
     if (!Number.isSafeInteger(to) || to === user.id) return json({ error: "נמען לא תקין" }, 400);
-    const other = (await sql`select first_name, last_name, role, is_demo from users where id = ${to}`)[0];
+    const other = (await sql`select u.first_name, u.last_name, u.role, u.is_demo, u.gender, p.answers from users u left join profiles p on p.user_id = u.id where u.id = ${to}`)[0];
     if (!other || other.role === user.role) return json({ error: "אי אפשר להתקשר למשתמש הזה" }, 403);
     await expireOld();
     await sql`update calls set status = 'ended', ended_at = now() where caller_id = ${user.id} and status in ('ringing', 'active')`;
@@ -62,7 +66,9 @@ export async function POST(req: Request) {
     const rows = demo
       ? await sql`insert into calls (caller_id, callee_id, status, answered_at) values (${user.id}, ${to}, 'active', now()) returning id`
       : await sql`insert into calls (caller_id, callee_id) values (${user.id}, ${to}) returning id`;
-    return json({ id: Number(rows[0].id), demo, name: `${other.first_name} ${other.last_name}` });
+    const gender = other.gender === "male" || other.gender === "female" ? other.gender : null;
+    const greeting = g(`שלום, כאן ${other.first_name}. שמח/ה לשמוע ממך! איך אפשר לעזור?`, gender);
+    return json({ id: Number(rows[0].id), demo, name: `${other.first_name} ${other.last_name}`, greeting });
   }
 
   const id = Number(body.id);
@@ -83,12 +89,29 @@ export async function POST(req: Request) {
     if (r.length) await logCall(callerId, calleeId, "📹 שיחת וידאו נדחתה");
     return json({ ok: true });
   }
+  if (action === "bot") {
+    // A demo provider answers what the customer asks during a simulated call.
+    const text = typeof body.text === "string" ? body.text.trim().slice(0, 300) : "";
+    if (!text || callerId !== user.id) return json({ error: "bad request" }, 400);
+    const p = (await sql`select u.first_name, u.gender, u.is_demo, p.answers from users u left join profiles p on p.user_id = u.id where u.id = ${calleeId}`)[0];
+    if (!p || !p.is_demo) return json({ error: "not a demo call" }, 403);
+    const gender = p.gender === "male" || p.gender === "female" ? p.gender : null;
+    return json({ reply: botReply(text, String(p.first_name), (p.answers ?? {}) as Answers, gender) });
+  }
+  if (action === "notes") {
+    const text = typeof body.text === "string" ? body.text.slice(0, 6000) : "";
+    if (text) await sql`update calls set transcript = left(transcript || ' ' || ${text}, 8000) where id = ${id}`;
+    return json({ ok: true });
+  }
   if (action === "end") {
     const r = await sql`update calls set status = 'ended', ended_at = now() where id = ${id} and status in ('ringing', 'active') returning answered_at, ended_at, status`;
     if (r.length) {
       if (r[0].answered_at) {
         const secs = Math.max(1, Math.round((new Date(r[0].ended_at as string).getTime() - new Date(r[0].answered_at as string).getTime()) / 1000));
         await logCall(callerId, calleeId, `📹 שיחת וידאו (${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")})`);
+        const t = String((await sql`select transcript from calls where id = ${id}`)[0]?.transcript ?? "");
+        const words = topKeywords(t);
+        if (t.length >= 40 && words.length > 0) await logCall(callerId, calleeId, `📝 סיכום אוטומטי של השיחה. נושאים שעלו: ${words.join(", ")}`);
       } else {
         await logCall(callerId, calleeId, "📹 שיחת וידאו שלא נענתה");
       }

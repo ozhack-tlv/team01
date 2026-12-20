@@ -3,6 +3,15 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 type Phase = "idle" | "ring-in" | "ring-out" | "connecting" | "live";
+type SpeechRecognitionLike = {
+  lang: string;
+  continuous: boolean;
+  interimResults: boolean;
+  onresult: ((e: { resultIndex: number; results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+  onend: (() => void) | null;
+  start: () => void;
+  stop: () => void;
+};
 type Signal = { id: number; kind: "offer" | "answer" | "ice"; payload: string };
 
 const ICE = [{ urls: ["stun:stun.l.google.com:19302", "stun:stun.cloudflare.com:3478"] }];
@@ -27,6 +36,10 @@ export function CallManager() {
   const [camOff, setCamOff] = useState(false);
   const [sharing, setSharing] = useState(false);
   const [seconds, setSeconds] = useState(0);
+  const [wbOpen, setWbOpen] = useState(false);
+  const [wantCaps, setWantCaps] = useState(false);
+  const [remoteCap, setRemoteCap] = useState("");
+  const [color, setColor] = useState("#4f46e5");
 
   const callId = useRef(0);
   const isCaller = useRef(false);
@@ -42,6 +55,17 @@ export function CallManager() {
   const remoteVideo = useRef<HTMLVideoElement>(null);
   const localVideo = useRef<HTMLVideoElement>(null);
   const audioCtx = useRef<AudioContext | null>(null);
+  const dc = useRef<RTCDataChannel | null>(null);
+  const board = useRef<HTMLCanvasElement>(null);
+  const drawing = useRef<{ x: number; y: number } | null>(null);
+  const recog = useRef<SpeechRecognitionLike | null>(null);
+  const notes = useRef("");
+  const notesTimer = useRef<ReturnType<typeof setInterval> | null>(null);
+  const speaking = useRef(false);
+  const demoTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [asking, setAsking] = useState(false);
+  const [youSaid, setYouSaid] = useState("");
+  const capTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const setP = (p: Phase) => {
     phaseRef.current = p;
@@ -52,8 +76,24 @@ export function CallManager() {
     if (pollTimer.current) clearInterval(pollTimer.current);
     if (connectTimer.current) clearTimeout(connectTimer.current);
     pollTimer.current = null;
+    stopRecog();
+    if (demoTimer.current) clearTimeout(demoTimer.current);
+    try {
+      speechSynthesis.cancel();
+    } catch {
+      // not supported
+    }
+    speaking.current = false;
+    setYouSaid("");
+    setAsking(false);
+    if (capTimer.current) clearTimeout(capTimer.current);
+    dc.current?.close();
+    dc.current = null;
     pc.current?.close();
     pc.current = null;
+    setWbOpen(false);
+    setWantCaps(false);
+    setRemoteCap("");
     local.current?.getTracks().forEach((t) => t.stop());
     screen.current?.getTracks().forEach((t) => t.stop());
     local.current = null;
@@ -92,6 +132,144 @@ export function CallManager() {
     await api("POST", "/api/call", { action: "signal", id: callId.current, kind, payload });
   }
 
+  // Demo call: the provider "speaks" (voice and caption).
+  function teacherSays(text: string) {
+    setRemoteCap(text);
+    if (capTimer.current) clearTimeout(capTimer.current);
+    capTimer.current = setTimeout(() => setRemoteCap(""), 9000 + text.length * 40);
+    speaking.current = true;
+    const stop = () => {
+      speaking.current = false;
+    };
+    try {
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = "he-IL";
+      const he = speechSynthesis.getVoices().find((v) => v.lang.toLowerCase().startsWith("he"));
+      if (he) u.voice = he;
+      u.rate = 1.05;
+      u.onend = stop;
+      u.onerror = stop;
+      speechSynthesis.cancel();
+      speechSynthesis.speak(u);
+    } catch {
+      // no speech support: the caption is enough
+    }
+    setTimeout(stop, 1500 + text.length * 90);
+  }
+
+  async function askTeacher(text: string) {
+    if (asking || !callId.current) return;
+    setAsking(true);
+    setYouSaid(text);
+    const { ok, data } = await api("POST", "/api/call", { action: "bot", id: callId.current, text });
+    await new Promise((done) => setTimeout(done, 700));
+    if (ok && data.reply && callId.current) teacherSays(String(data.reply));
+    setAsking(false);
+  }
+
+  function sendData(msg: object) {
+    if (dc.current?.readyState === "open") dc.current.send(JSON.stringify(msg));
+  }
+
+  function setupChannel(ch: RTCDataChannel) {
+    dc.current = ch;
+    ch.onmessage = (e) => {
+      let m: { t: string; [k: string]: unknown };
+      try {
+        m = JSON.parse(String(e.data));
+      } catch {
+        return;
+      }
+      if (m.t === "d") drawSeg(Number(m.x0), Number(m.y0), Number(m.x1), Number(m.y1), String(m.c), Number(m.w));
+      else if (m.t === "clr") clearBoard();
+      else if (m.t === "wb") setWbOpen(Boolean(m.o));
+      else if (m.t === "capreq") (m.on ? startRecog : stopRecog)();
+      else if (m.t === "cap") {
+        setRemoteCap(String(m.text).slice(0, 200));
+        if (capTimer.current) clearTimeout(capTimer.current);
+        capTimer.current = setTimeout(() => setRemoteCap(""), 6000);
+      }
+    };
+  }
+
+  function drawSeg(x0: number, y0: number, x1: number, y1: number, col: string, w: number) {
+    const cv = board.current;
+    if (!cv || ![x0, y0, x1, y1, w].every(Number.isFinite) || !/^#[0-9a-f]{6}$/i.test(col)) return;
+    const ctx = cv.getContext("2d")!;
+    ctx.strokeStyle = col;
+    ctx.lineWidth = Math.min(40, Math.max(1, w));
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(x0 * cv.width, y0 * cv.height);
+    ctx.lineTo(x1 * cv.width, y1 * cv.height);
+    ctx.stroke();
+  }
+
+  function clearBoard() {
+    const cv = board.current;
+    if (cv) cv.getContext("2d")!.clearRect(0, 0, cv.width, cv.height);
+  }
+
+  function startRecog() {
+    const Ctor = (window as unknown as { SpeechRecognition?: new () => SpeechRecognitionLike; webkitSpeechRecognition?: new () => SpeechRecognitionLike }).SpeechRecognition ??
+      (window as unknown as { webkitSpeechRecognition?: new () => SpeechRecognitionLike }).webkitSpeechRecognition;
+    if (!Ctor || recog.current) return;
+    const r = new Ctor();
+    r.lang = "he-IL";
+    r.continuous = true;
+    r.interimResults = true;
+    r.onresult = (e) => {
+      let text = "";
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        text += e.results[i][0].transcript;
+        if ((e.results[i] as unknown as { isFinal?: boolean }).isFinal) notes.current += " " + e.results[i][0].transcript;
+      }
+      if (text.trim()) sendData({ t: "cap", text: text.trim() });
+    };
+    r.onend = () => {
+      if (recog.current === r) {
+        try { r.start(); } catch { recog.current = null; }
+      }
+    };
+    recog.current = r;
+    if (!notesTimer.current) notesTimer.current = setInterval(flushNotes, 10000);
+    try { r.start(); } catch { recog.current = null; }
+  }
+
+  function flushNotes() {
+    const text = notes.current.trim();
+    if (!text || !callId.current) return;
+    notes.current = "";
+    void api("POST", "/api/call", { action: "notes", id: callId.current, text });
+  }
+
+  function stopRecog() {
+    flushNotes();
+    if (notesTimer.current) clearInterval(notesTimer.current);
+    notesTimer.current = null;
+    const r = recog.current;
+    recog.current = null;
+    try { r?.stop(); } catch { /* already stopped */ }
+  }
+
+  function toggleCaps() {
+    const next = !wantCaps;
+    setWantCaps(next);
+    if (!next) setRemoteCap("");
+    sendData({ t: "capreq", on: next });
+  }
+
+  function toggleBoard() {
+    const next = !wbOpen;
+    setWbOpen(next);
+    sendData({ t: "wb", o: next });
+  }
+
+  function pointer(e: React.PointerEvent<HTMLCanvasElement>) {
+    const r = e.currentTarget.getBoundingClientRect();
+    return { x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height };
+  }
+
   async function startPeer() {
     if (peerStarted.current) return;
     peerStarted.current = true;
@@ -114,6 +292,8 @@ export function CallManager() {
         cleanup("החיבור נכשל. ייתכן שהרשת חוסמת שיחות וידאו");
       }
     };
+    if (isCaller.current) setupChannel(conn.createDataChannel("nm"));
+    else conn.ondatachannel = (e) => setupChannel(e.channel);
     setP("connecting");
     connectTimer.current = setTimeout(() => {
       if (phaseRef.current === "connecting") {
@@ -181,9 +361,15 @@ export function CallManager() {
       setPeerName(data.name);
       const gotMedia = await getMedia();
       if (data.demo) {
+        // Simulated provider: it rings for a moment, picks up and greets.
         setDemo(true);
         setNotice("");
-        setP("live");
+        setP("ring-out");
+        demoTimer.current = setTimeout(() => {
+          if (!callId.current) return;
+          setP("live");
+          demoTimer.current = setTimeout(() => callId.current && teacherSays(String(data.greeting)), 900);
+        }, 2800);
         return;
       }
       if (!gotMedia) {
@@ -283,6 +469,7 @@ export function CallManager() {
   }
 
   async function hangUp() {
+    flushNotes();
     await api("POST", "/api/call", { action: "end", id: callId.current });
     cleanup();
   }
@@ -350,7 +537,7 @@ export function CallManager() {
     <div role="dialog" aria-modal="true" aria-label="שיחת וידאו" className="fixed inset-0 z-[70] flex flex-col bg-slate-950 text-white">
       <div className="relative flex-1 overflow-hidden">
         {demo ? (
-          <DemoRemote name={peerName} />
+          <DemoRemote name={peerName} speaking={speaking} />
         ) : (
           <video ref={remoteVideo} autoPlay playsInline className="h-full w-full object-cover" />
         )}
@@ -367,6 +554,40 @@ export function CallManager() {
           {peerName} {phase === "live" && `· ${time}`}
         </div>
         {demo && <div className="absolute end-4 top-4 rounded-full bg-amber-400 px-3 py-1 text-xs font-bold text-slate-900">הדגמה: נותן שירות לדוגמה</div>}
+        <div className={`absolute inset-0 flex-col bg-white/95 ${wbOpen ? "flex" : "hidden"}`}>
+          <canvas
+            ref={board}
+            width={1000}
+            height={700}
+            aria-label="לוח לבן משותף"
+            className="min-h-0 w-full flex-1 cursor-crosshair touch-none"
+            onPointerDown={(e) => {
+              e.currentTarget.setPointerCapture(e.pointerId);
+              drawing.current = pointer(e);
+            }}
+            onPointerMove={(e) => {
+              if (!drawing.current) return;
+              const p = pointer(e);
+              const a = drawing.current;
+              drawSeg(a.x, a.y, p.x, p.y, color, 4);
+              sendData({ t: "d", x0: a.x, y0: a.y, x1: p.x, y1: p.y, c: color, w: 4 });
+              drawing.current = p;
+            }}
+            onPointerUp={() => (drawing.current = null)}
+            onPointerCancel={() => (drawing.current = null)}
+          />
+          <div className="flex items-center justify-center gap-3 bg-slate-100 p-2 text-slate-900">
+            {["#4f46e5", "#e11d48", "#059669", "#111827"].map((col) => (
+              <button key={col} onClick={() => setColor(col)} aria-label={`צבע ${col}`} aria-pressed={color === col} style={{ background: col }} className={`h-8 w-8 rounded-full ${color === col ? "ring-4 ring-slate-400" : ""}`} />
+            ))}
+            <button onClick={() => { clearBoard(); sendData({ t: "clr" }); }} className="rounded-xl bg-white px-4 py-1.5 font-semibold shadow">🧽 ניקוי</button>
+          </div>
+        </div>
+        {remoteCap && (
+          <div role="status" aria-live="polite" className="absolute inset-x-4 bottom-4 mx-auto max-w-2xl rounded-2xl bg-black/75 px-5 py-3 text-center text-xl font-semibold">
+            {remoteCap}
+          </div>
+        )}
         <video
           ref={localVideo}
           autoPlay
@@ -375,9 +596,21 @@ export function CallManager() {
           className={`absolute bottom-4 end-4 h-40 w-28 rounded-2xl border-2 border-white/40 bg-slate-800 object-cover shadow-xl sm:h-48 sm:w-36 ${camOff ? "opacity-30" : ""}`}
         />
       </div>
+      {demo && phase === "live" && (
+        <div className="flex flex-wrap items-center justify-center gap-2 bg-slate-900 px-4 pt-3">
+          {youSaid && <span className="w-full text-center text-sm text-slate-400">שאלתם: {youSaid}</span>}
+          {["מה המחיר לשיעור?", "מתי אתה פנוי?", "אפשר שיעור ניסיון?", "איפה השיעורים מתקיימים?"].map((q) => (
+            <button key={q} disabled={asking} onClick={() => askTeacher(q)} className="rounded-full bg-white/10 px-4 py-2 text-sm font-semibold hover:bg-white/20 disabled:opacity-50">
+              {q}
+            </button>
+          ))}
+        </div>
+      )}
       <div className="flex items-center justify-center gap-4 bg-slate-900 px-4 py-4">
         <button onClick={toggleMute} aria-pressed={muted} aria-label={muted ? "הפעלת מיקרופון" : "השתקה"} className={`${btn} ${muted ? "bg-rose-600" : "bg-slate-700"}`}>{muted ? "🔇" : "🎤"}</button>
         <button onClick={toggleCam} aria-pressed={camOff} aria-label={camOff ? "הפעלת מצלמה" : "כיבוי מצלמה"} className={`${btn} ${camOff ? "bg-rose-600" : "bg-slate-700"}`}>{camOff ? "🚫" : "📷"}</button>
+        <button onClick={toggleBoard} aria-pressed={wbOpen} aria-label="לוח לבן" className={`${btn} ${wbOpen ? "bg-emerald-600" : "bg-slate-700"}`}>🎨</button>
+        {!demo && <button onClick={toggleCaps} aria-pressed={wantCaps} aria-label="כתוביות חיות" className={`${btn} ${wantCaps ? "bg-emerald-600" : "bg-slate-700"}`}>💬</button>}
         {!demo && <button onClick={toggleShare} aria-pressed={sharing} aria-label="שיתוף מסך" className={`${btn} ${sharing ? "bg-emerald-600" : "bg-slate-700"}`}>🖥️</button>}
         <button onClick={hangUp} aria-label="סיום שיחה" className={`${btn} bg-rose-600`}>📞</button>
       </div>
@@ -386,7 +619,7 @@ export function CallManager() {
 }
 
 // Simulated remote side for demo providers (animated avatar with a voice waveform).
-function DemoRemote({ name }: { name: string }) {
+function DemoRemote({ name, speaking }: { name: string; speaking: React.RefObject<boolean> }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const c = ref.current!;
@@ -420,7 +653,7 @@ function DemoRemote({ name }: { name: string }) {
       ctx.textBaseline = "middle";
       ctx.fillText(name.split(" ").map((p) => p[0]).join("").slice(0, 2), cx, cy + 4);
       for (let i = 0; i < 21; i++) {
-        const bar = 8 + Math.abs(Math.sin(s * 5 + i * 0.7) * Math.sin(s * 1.3 + i)) * 46;
+        const bar = 6 + Math.abs(Math.sin(s * 5 + i * 0.7) * Math.sin(s * 1.3 + i)) * (speaking.current ? 52 : 6);
         ctx.fillStyle = "rgba(255,255,255,0.8)";
         ctx.fillRect(cx - 105 + i * 10, cy + 130 - bar / 2, 6, bar);
       }
@@ -428,6 +661,6 @@ function DemoRemote({ name }: { name: string }) {
     };
     raf = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(raf);
-  }, [name]);
+  }, [name, speaking]);
   return <canvas ref={ref} aria-label={`שיחה מדומה עם ${name}`} className="h-full w-full" />;
 }
