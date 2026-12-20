@@ -57,6 +57,11 @@ export function SignUpForm() {
       <input name="email" type="email" required maxLength={120} dir="ltr" placeholder="אימייל" defaultValue={v.email} autoComplete="email" className={`${inputClass} text-start`} />
       <input name="password" type="password" required minLength={6} dir="ltr" placeholder="סיסמה (לפחות 6 תווים)" autoComplete="new-password" className={`${inputClass} text-start`} />
 
+      <label className="flex items-start gap-3 rounded-2xl bg-slate-50 p-4 text-sm leading-6">
+        <input type="checkbox" name="terms" required className="mt-1 h-5 w-5 shrink-0" />
+        <span>קראתי ואני מסכים/ה ל<Link href="/terms" target="_blank" className="font-semibold text-violet-600 underline">תנאי השימוש והפרטיות</Link>. אם אני מתחת לגיל 18, ההורים שלי יודעים ומסכימים.</span>
+      </label>
+
       {state.error && (
         <p role="alert" className="rounded-2xl bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700">
           {state.error}

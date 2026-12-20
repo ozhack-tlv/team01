@@ -2,7 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { getCurrentUser } from "@/lib/auth";
+import { randomBytes } from "node:crypto";
+import { getCurrentUser, hashPassword } from "@/lib/auth";
 import { sql } from "@/lib/db";
 
 async function admin() {
@@ -17,6 +18,32 @@ function refresh() {
   revalidatePath("/admin");
   revalidatePath("/jobs");
   revalidatePath("/map");
+}
+
+export type TempPasswordState = { password?: string; error?: string };
+
+// Gives the user a temporary password (shown once to the admin, who passes it on) and signs them out everywhere.
+export async function resetPassword(_prev: TempPasswordState, fd: FormData): Promise<TempPasswordState> {
+  await admin();
+  const rid = id(fd, "resetId");
+  if (!Number.isSafeInteger(rid)) return { error: "בקשה לא תקינה" };
+  const rows = await sql`select user_id from password_resets where id = ${rid} and handled_at is null`;
+  if (!rows[0]) return { error: "הבקשה כבר טופלה" };
+  const alphabet = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789";
+  const password = Array.from(randomBytes(10), (b) => alphabet[b % alphabet.length]).join("");
+  await sql`update users set password_hash = ${await hashPassword(password)} where id = ${rows[0].user_id}`;
+  await sql`delete from sessions where user_id = ${rows[0].user_id}`;
+  await sql`update password_resets set handled_at = now() where id = ${rid}`;
+  // No revalidatePath here: the page would drop this request and the password would vanish before it is read.
+  return { password };
+}
+
+export async function dismissReset(fd: FormData) {
+  await admin();
+  const rid = id(fd, "resetId");
+  if (!Number.isSafeInteger(rid)) return;
+  await sql`update password_resets set handled_at = now() where id = ${rid}`;
+  revalidatePath("/admin");
 }
 
 export async function setVerified(fd: FormData) {

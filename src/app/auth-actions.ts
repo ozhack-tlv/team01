@@ -30,6 +30,7 @@ export async function signUp(_prev: FormState, formData: FormData): Promise<Form
   }
   if (!/^\S+@\S+\.\S+$/.test(values.email)) return { error: "כתובת האימייל לא נראית תקינה", values };
   if (password.length < 6) return { error: "הסיסמה צריכה להיות באורך 6 תווים לפחות", values };
+  if (formData.get("terms") !== "on") return { error: "צריך לאשר את תנאי השימוש והפרטיות", values };
 
   try {
     const taken = await sql`
@@ -38,8 +39,8 @@ export async function signUp(_prev: FormState, formData: FormData): Promise<Form
 
     const hash = await hashPassword(password);
     const rows = await sql`
-      insert into users (first_name, last_name, username, email, password_hash, role, gender)
-      values (${values.first_name}, ${values.last_name}, ${values.username}, ${values.email}, ${hash}, ${values.role}, ${values.gender})
+      insert into users (first_name, last_name, username, email, password_hash, role, gender, terms_accepted_at)
+      values (${values.first_name}, ${values.last_name}, ${values.username}, ${values.email}, ${hash}, ${values.role}, ${values.gender}, now())
       returning id`;
     await createSession(Number(rows[0].id));
   } catch {

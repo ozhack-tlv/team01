@@ -6,7 +6,8 @@ import { AppHeader } from "@/components/providers";
 import { requireUser } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { BUSINESS_KIND } from "@/lib/survey";
-import { clearJobReports, clearReports, closeJobAdmin, setSuspended, setVerified } from "./actions";
+import { clearJobReports, clearReports, closeJobAdmin, dismissReset, setSuspended, setVerified } from "./actions";
+import { ResetButton } from "./ResetButton";
 
 export default function AdminPage() {
   return (
@@ -44,6 +45,10 @@ async function Content() {
       string_agg(nullif(x.reason, ''), ' | ') as reasons
     from user_reports x join users u on u.id = x.reported_id group by u.id order by reports desc limit 50`;
 
+  const resets = await sql`
+    select r.id, r.created_at, u.first_name, u.last_name, u.username, u.email, u.role
+    from password_resets r join users u on u.id = r.user_id where r.handled_at is null order by r.created_at`;
+
   return (
     <>
       <AppHeader user={user} />
@@ -52,6 +57,23 @@ async function Content() {
         <p className="mt-2 text-slate-500">רק עסקים שאומתו מופיעים לבני נוער. לפני אימות: מתקשרים למספר שהעסק רשם ובודקים שהוא אמיתי.</p>
 
         <section className="mt-8">
+          <h2 className="text-xl font-extrabold">בקשות איפוס סיסמה ({resets.length})</h2>
+          <p className="mt-1 text-sm text-slate-500">לפני שנותנים סיסמה זמנית, מוודאים מי מבקש (מכירים אותו או פוגשים אותו). את הסיסמה מוסרים רק לו.</p>
+          <div className="mt-3 grid gap-3">
+            {resets.map((r) => (
+              <article key={String(r.id)} className="rounded-3xl border border-white bg-white/85 p-5">
+                <p className="font-extrabold">{String(r.first_name)} {String(r.last_name)} <span dir="ltr" className="text-sm font-normal text-slate-500">@{String(r.username)} · {String(r.email)}</span></p>
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  <ResetButton resetId={Number(r.id)} />
+                  <form action={dismissReset}><Hidden name="resetId" value={String(r.id)} /><button className={`${btn} bg-slate-100`}>התעלמות</button></form>
+                </div>
+              </article>
+            ))}
+            {resets.length === 0 && <p className="rounded-3xl bg-white/70 p-6 text-center text-slate-500">אין בקשות.</p>}
+          </div>
+        </section>
+
+        <section className="mt-10">
           <h2 className="text-xl font-extrabold">עסקים ({businesses.length})</h2>
           <div className="mt-3 grid gap-3">
             {businesses.map((b) => {

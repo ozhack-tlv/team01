@@ -20,6 +20,7 @@ export function SignInForm() {
       <button disabled={pending} className={btnPrimary}>
         {pending ? "נכנסים..." : "כניסה"}
       </button>
+      <p className="text-center text-sm"><Link href="/forgot" className="font-semibold text-violet-600 hover:underline">שכחתי סיסמה</Link></p>
       <p className="text-center text-slate-500">
         חדשים כאן?{" "}
         <Link href="/signup" className="font-semibold text-violet-600 hover:underline">
