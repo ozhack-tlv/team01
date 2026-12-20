@@ -5,7 +5,8 @@ import { AdPlayer } from "@/components/AdPlayer";
 import { Shell } from "@/components/nearme";
 import { AppHeader, VerifiedBadge } from "@/components/providers";
 import { requireUser } from "@/lib/auth";
-import { getBusiness, jobsOf } from "@/lib/jobs";
+import { businessReviews, canReviewBusiness, getBusiness, jobsOf } from "@/lib/jobs";
+import { reviewBusiness } from "../../actions";
 import { getVideo } from "@/lib/videos";
 import { JobCard } from "../../parts";
 
@@ -26,6 +27,8 @@ async function Content({ params }: { params: Promise<{ id: string }> }) {
   if (!biz) notFound();
   const jobs = (await jobsOf(biz.id)).filter((j) => j.status === "open");
   const video = await getVideo(biz.id);
+  const reviews = await businessReviews(biz.id);
+  const canReview = user.role === "customer" ? await canReviewBusiness(user.id, biz.id) : "no";
   return (
     <>
       <AppHeader user={user} />
@@ -34,6 +37,9 @@ async function Content({ params }: { params: Promise<{ id: string }> }) {
           <p className="text-4xl">🏪</p>
           <h1 className="mt-2 flex flex-wrap items-center gap-3 text-3xl font-extrabold">{biz.name}{biz.verified && <VerifiedBadge />}</h1>
           <p className="mt-1 text-slate-600">{[biz.type, biz.city, biz.neighborhood, biz.address].filter(Boolean).join(" · ")}</p>
+          {reviews.list.length > 0 && (
+            <p className="mt-2 font-bold text-amber-600">★ {reviews.avg.toFixed(1)} <span className="font-normal text-slate-500">({reviews.list.length} ביקורות)</span></p>
+          )}
           {biz.bio && <p className="mt-4 leading-8 text-slate-700">{biz.bio}</p>}
           {biz.phone && <p className="mt-3 text-sm text-slate-500">📞 {biz.phone}</p>}
           {user.id !== biz.id && (
@@ -52,6 +58,33 @@ async function Content({ params }: { params: Promise<{ id: string }> }) {
           <div className="mt-3 grid gap-3">
             {jobs.map((j) => <JobCard key={j.id} job={j} />)}
             {jobs.length === 0 && <p className="rounded-3xl bg-white/70 p-6 text-center text-slate-500">אין כרגע משרות פתוחות.</p>}
+          </div>
+        </section>
+        <section className="mt-8">
+          <h2 className="text-xl font-extrabold">ביקורות של עובדים ({reviews.list.length})</h2>
+          {canReview === "yes" && (
+            <form action={reviewBusiness} className="mt-3 flex flex-col gap-3 rounded-3xl bg-violet-50 p-5">
+              <input type="hidden" name="businessId" value={biz.id} />
+              <p className="font-semibold">עבדתם כאן? ספרו איך היה:</p>
+              <label className="flex items-center gap-3">דירוג
+                <select name="rating" defaultValue="5" className="rounded-xl border border-slate-200 bg-white px-3 py-2">
+                  {[5, 4, 3, 2, 1].map((n) => <option key={n} value={n}>{"★".repeat(n)}</option>)}
+                </select>
+              </label>
+              <label className="flex items-center gap-2"><input type="checkbox" name="fairPay" defaultChecked /> השכר היה הוגן ובזמן</label>
+              <textarea name="comment" rows={3} maxLength={600} placeholder="איך היחס? מה כדאי לדעת?" className="rounded-2xl border border-slate-200 bg-white px-4 py-3" />
+              <button className="rounded-2xl bg-violet-600 px-5 py-3 font-semibold text-white">שליחת ביקורת</button>
+            </form>
+          )}
+          {canReview === "done" && <p className="mt-3 text-sm text-slate-500">כבר כתבתם ביקורת, תודה!</p>}
+          <div className="mt-3 grid gap-3">
+            {reviews.list.map((r) => (
+              <article key={r.id} className="rounded-3xl border border-white bg-white/80 p-4">
+                <p className="font-bold">{r.name} <span className="text-amber-600">{"★".repeat(r.rating)}</span> <span className={r.fairPay ? "text-xs text-emerald-700" : "text-xs text-rose-700"}>{r.fairPay ? "✔ שכר הוגן" : "✖ בעיה בשכר"}</span></p>
+                {r.comment && <p className="mt-1 text-slate-700">{r.comment}</p>}
+              </article>
+            ))}
+            {reviews.list.length === 0 && <p className="rounded-3xl bg-white/70 p-5 text-center text-sm text-slate-500">עדיין אין ביקורות. מי שהתקבל לעבודה כאן יוכל לכתוב אחת.</p>}
           </div>
         </section>
       </main>

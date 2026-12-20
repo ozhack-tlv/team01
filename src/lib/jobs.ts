@@ -188,3 +188,42 @@ export async function applicationStatus(jobId: number, userId: number): Promise<
   const rows = await sql`select status from job_applications where job_id = ${jobId} and applicant_id = ${userId}`;
   return rows[0] ? (rows[0].status as ApplicationStatus) : null;
 }
+
+export type BizReview = { id: number; name: string; rating: number; fairPay: boolean; comment: string; createdAt: string };
+
+export async function businessReviews(businessId: number): Promise<{ list: BizReview[]; avg: number }> {
+  const rows = await sql`
+    select r.id, r.rating, r.fair_pay, r.comment, r.created_at, u.first_name
+    from business_reviews r join users u on u.id = r.reviewer_id
+    where r.business_id = ${businessId} order by r.created_at desc limit 30`;
+  const list = rows.map((r) => ({
+    id: Number(r.id),
+    name: String(r.first_name),
+    rating: Number(r.rating),
+    fairPay: Boolean(r.fair_pay),
+    comment: String(r.comment ?? ""),
+    createdAt: new Date(r.created_at as string).toISOString(),
+  }));
+  const avg = list.length ? list.reduce((n, r) => n + r.rating, 0) / list.length : 0;
+  return { list, avg };
+}
+
+// Only someone who was hired by this business, and has not reviewed it yet, may write a review.
+export async function canReviewBusiness(userId: number, businessId: number): Promise<"yes" | "done" | "no"> {
+  const hired = await sql`
+    select 1 from job_applications a join jobs j on j.id = a.job_id
+    where a.applicant_id = ${userId} and j.business_id = ${businessId} and a.status = 'hired' limit 1`;
+  if (!hired.length) return "no";
+  const done = await sql`select 1 from business_reviews where business_id = ${businessId} and reviewer_id = ${userId}`;
+  return done.length ? "done" : "yes";
+}
+
+// Open jobs a teen of this age may see, grouped per business, for the map.
+export async function openJobsByBusiness(age: number): Promise<{ business: Business; count: number; maxPay: number; minAge: number }[]> {
+  const rows = await sql`
+    select u.id, u.first_name, u.last_name, u.verified, p.answers, count(*)::int as n, max(j.hourly_pay) as max_pay, min(j.min_age) as min_age
+    from jobs j join users u on u.id = j.business_id join profiles p on p.user_id = u.id
+    where j.status = 'open' and j.min_age <= ${age}
+    group by u.id, u.first_name, u.last_name, u.verified, p.answers`;
+  return rows.map((r) => ({ business: toBusiness(r), count: Number(r.n), maxPay: Number(r.max_pay), minAge: Number(r.min_age) }));
+}

@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { sql } from "@/lib/db";
-import { getBusiness, getJob, jobsOf } from "@/lib/jobs";
+import { canReviewBusiness, getBusiness, getJob, jobsOf } from "@/lib/jobs";
 import { getAnswers } from "@/lib/providers";
 import { isTheme } from "@/lib/video";
 import { buildBusinessScript } from "@/lib/videos";
@@ -117,4 +117,18 @@ export async function deleteBusinessVideo() {
   await sql`delete from provider_videos where user_id = ${user.id}`;
   revalidatePath(`/jobs/b/${user.id}`);
   revalidatePath("/studio");
+}
+
+export async function reviewBusiness(fd: FormData) {
+  const user = await requireUser();
+  const businessId = num(fd.get("businessId"));
+  const rating = num(fd.get("rating"));
+  if (!Number.isSafeInteger(businessId) || !Number.isInteger(rating) || rating < 1 || rating > 5) return;
+  if ((await canReviewBusiness(user.id, businessId)) !== "yes") return;
+  const comment = String(fd.get("comment") ?? "").trim().slice(0, 600);
+  const fairPay = fd.get("fairPay") === "on";
+  await sql`
+    insert into business_reviews (business_id, reviewer_id, rating, fair_pay, comment)
+    values (${businessId}, ${user.id}, ${rating}, ${fairPay}, ${comment}) on conflict do nothing`;
+  revalidatePath(`/jobs/b/${businessId}`);
 }

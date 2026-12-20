@@ -4,7 +4,7 @@ import * as maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { useEffect, useRef } from "react";
 
-export type Pin = { id: number; name: string; lat: number; lng: number; price: number; rating: number; reviews: number; emoji: string; label: string };
+export type Pin = { id: number; name: string; lat: number; lng: number; price: number; rating: number; reviews: number; emoji: string; label: string; href?: string; tag?: string };
 
 // Tilted (3D) map: every provider is a pin with price and star rating.
 export function MapView({ pins, center }: { pins: Pin[]; center: [number, number] }) {
@@ -28,9 +28,11 @@ export function MapView({ pins, center }: { pins: Pin[]; center: [number, number
     map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), "top-left");
     for (const p of pins) {
       const d = document.createElement("a");
-      d.href = `/provider/${p.id}`;
+      d.href = p.href ?? `/provider/${p.id}`;
       d.className = "nm-pin";
       d.style.cssText = "display:flex;align-items:center;gap:6px;padding:3px 9px 3px 5px;border-radius:999px;background:#fff;color:#1e1b4b;font:600 12px sans-serif;white-space:nowrap;box-shadow:0 8px 20px rgba(79,70,229,.35),0 0 0 2px #7c3aed;text-decoration:none";
+      const isJob = Boolean(p.tag);
+      if (isJob) d.style.boxShadow = "0 8px 20px rgba(245,158,11,.45),0 0 0 2px #f59e0b";
       const stars = p.reviews ? `★ ${p.rating.toFixed(1)}` : "חדש";
       // Built with textContent (never innerHTML): names come from users.
       const mk = (css: string, text: string) => {
@@ -41,7 +43,8 @@ export function MapView({ pins, center }: { pins: Pin[]; center: [number, number
       };
       const col = mk("display:flex;flex-direction:column;line-height:1.25", "");
       const line = mk("", "");
-      line.append(mk("font-weight:800;color:#7c3aed", p.price ? `₪${p.price}` : "חינם"), mk("", " · "), mk("color:#d97706", stars));
+      if (isJob) line.append(mk("font-weight:800;color:#b45309", p.tag!));
+      else line.append(mk("font-weight:800;color:#7c3aed", p.price ? `₪${p.price}` : "חינם"), mk("", " · "), mk("color:#d97706", stars));
       // The name shows only on hover / keyboard focus, to keep the map readable.
       const nm = mk("font-weight:700;display:none", p.name);
       col.append(nm, line);
