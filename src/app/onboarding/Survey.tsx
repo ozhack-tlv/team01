@@ -56,7 +56,9 @@ export function Survey({ role, firstName }: { role: Role; firstName: string }) {
     start(async () => {
       try {
         await saveSurvey(JSON.stringify(answers));
-      } catch {
+      } catch (e) {
+        // A redirect after saving is not a failure.
+        if (String((e as { digest?: string })?.digest ?? "").startsWith("NEXT_REDIRECT")) return;
         setError("משהו השתבש בשמירה. נסו שוב");
       }
     });

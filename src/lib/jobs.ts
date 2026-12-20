@@ -57,6 +57,9 @@ export type Applicant = {
   createdAt: string;
 };
 
+// A job reported by this many different users is hidden from the board until the team looks at it.
+export const REPORT_LIMIT = 3;
+
 type Row = Record<string, unknown>;
 
 function toBusiness(r: Row): Business {
@@ -112,19 +115,13 @@ function toJob(r: Row): Job {
   };
 }
 
-const jobSelect = sql`
-  j.id as job_id, j.title, j.description, j.min_age, j.hourly_pay, j.days, j.hours, j.openings, j.status, j.created_at,
-  u.id, u.first_name, u.last_name, u.verified, p.answers,
-  (select count(*)::int from job_applications a where a.job_id = j.id) as applicants,
-  (select count(*)::int from job_applications a where a.job_id = j.id and a.status = 'new') as new_applicants`;
-void jobSelect;
-
 export async function listOpenJobs(): Promise<Job[]> {
   const rows = await sql`
     select j.id as job_id, j.title, j.description, j.min_age, j.hourly_pay, j.days, j.hours, j.openings, j.status, j.created_at,
            u.id, u.first_name, u.last_name, u.verified, p.answers, 0 as applicants, 0 as new_applicants
     from jobs j join users u on u.id = j.business_id join profiles p on p.user_id = u.id
-    where j.status = 'open' order by j.created_at desc limit 100`;
+    where j.status = 'open' and (select count(*) from job_reports r where r.job_id = j.id) < ${REPORT_LIMIT}
+    order by j.created_at desc limit 100`;
   return rows.map(toJob);
 }
 
@@ -223,7 +220,7 @@ export async function openJobsByBusiness(age: number): Promise<{ business: Busin
   const rows = await sql`
     select u.id, u.first_name, u.last_name, u.verified, p.answers, count(*)::int as n, max(j.hourly_pay) as max_pay, min(j.min_age) as min_age
     from jobs j join users u on u.id = j.business_id join profiles p on p.user_id = u.id
-    where j.status = 'open' and j.min_age <= ${age}
+    where j.status = 'open' and j.min_age <= ${age} and (select count(*) from job_reports r where r.job_id = j.id) < ${REPORT_LIMIT}
     group by u.id, u.first_name, u.last_name, u.verified, p.answers`;
   return rows.map((r) => ({ business: toBusiness(r), count: Number(r.n), maxPay: Number(r.max_pay), minAge: Number(r.min_age) }));
 }

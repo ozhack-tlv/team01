@@ -41,6 +41,7 @@ export function CallManager() {
   const [phase, setPhase] = useState<Phase>("idle");
   const [peerName, setPeerName] = useState("");
   const [demo, setDemo] = useState(false);
+  const [demoBiz, setDemoBiz] = useState(false);
   const [notice, setNotice] = useState("");
   const [muted, setMuted] = useState(false);
   const [camOff, setCamOff] = useState(false);
@@ -525,6 +526,7 @@ export function CallManager() {
       // Simulated provider: it rings for a moment, picks up and greets.
       greeting.current = String(data.greeting);
       setDemo(true);
+      setDemoBiz(Boolean(data.biz));
       setP("ring-out");
       demoTimer.current = setTimeout(() => {
         if (!callId.current) return;
@@ -909,7 +911,7 @@ export function CallManager() {
       {demo && phase === "live" && (
         <div className="flex flex-wrap items-center justify-center gap-2 bg-slate-900 px-4 pt-3">
           {youSaid && <span className="w-full text-center text-sm text-slate-400">שאלתם: {youSaid}</span>}
-          {["מה המחיר לשיעור?", "מתי אתה פנוי?", "אפשר שיעור ניסיון?", "איפה השיעורים מתקיימים?"].map((q) => (
+          {(demoBiz ? ["מה השכר לשעה?", "באילו שעות עובדים?", "צריך ניסיון?", "איך מתחילים?"] : ["מה המחיר לשיעור?", "מתי אתה פנוי?", "אפשר שיעור ניסיון?", "איפה השיעורים מתקיימים?"]).map((q) => (
             <button key={q} disabled={asking} onClick={() => askTeacher(q)} className="rounded-full bg-white/10 px-4 py-2 text-sm font-semibold hover:bg-white/20 disabled:opacity-50">{q}</button>
           ))}
         </div>

@@ -67,8 +67,12 @@ export async function POST(req: Request) {
       ? await sql`insert into calls (caller_id, callee_id, status, answered_at) values (${user.id}, ${to}, 'active', now()) returning id`
       : await sql`insert into calls (caller_id, callee_id) values (${user.id}, ${to}) returning id`;
     const gender = other.gender === "male" || other.gender === "female" ? other.gender : null;
-    const greeting = g(`שלום, כאן ${other.first_name}. שמח/ה לשמוע ממך! איך אפשר לעזור?`, gender);
-    return json({ id: Number(rows[0].id), demo, name: `${other.first_name} ${other.last_name}`, greeting });
+    const ans = (other.answers ?? {}) as Record<string, unknown>;
+    const biz = ans.kind === "עסק שמחפש עובדים";
+    const greeting = biz
+      ? `שלום, כאן ${String(ans.bizName ?? other.first_name)}. תודה שהתקשרת! ספרו לנו קצת על עצמכם ועל מה שמעניין אתכם.`
+      : g(`שלום, כאן ${other.first_name}. שמח/ה לשמוע ממך! איך אפשר לעזור?`, gender);
+    return json({ id: Number(rows[0].id), demo, biz, name: biz ? String(ans.bizName ?? other.first_name) : `${other.first_name} ${other.last_name}`, greeting });
   }
 
   const id = Number(body.id);

@@ -39,6 +39,8 @@ export async function respondSos(fd: FormData) {
   const id = Number(fd.get("id"));
   const s = await getSos(id);
   if (user.role !== "provider" || !s || s.status !== "open" || s.expired) return;
+  // Only a provider of the requested field may answer.
+  if (str(await getAnswers(user.id), "profession") !== s.category) return;
   const done = await sql`insert into sos_responses (request_id, provider_id) values (${id}, ${user.id}) on conflict do nothing returning id`;
   if (done.length) await sayAvailable(user.id, s.customerId, user.firstName);
   revalidatePath(`/sos/${id}`);

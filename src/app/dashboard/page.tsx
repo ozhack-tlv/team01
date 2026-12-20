@@ -1,5 +1,7 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import { isBusiness } from "@/lib/jobs";
 import { Shell } from "@/components/nearme";
 import { AppHeader } from "@/components/providers";
 import { requireUser } from "@/lib/auth";
@@ -33,6 +35,7 @@ const monthName = (key: string) => new Intl.DateTimeFormat("he-IL", { month: "sh
 
 async function Content() {
   const user = await requireUser();
+  if (user.role === "provider" && (await isBusiness(user.id))) redirect("/jobs/mine");
   const bookings = await listBookings(user.id, user.role);
   const today = todayIsrael();
   const isProvider = user.role === "provider";
