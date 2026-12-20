@@ -4,6 +4,7 @@ import { useActionState, useState } from "react";
 import { btnPrimary, inputClass } from "@/components/nearme";
 import { applyToJob, createJob, saveBusinessVideo, type JobState } from "./actions";
 import { themes, type ThemeKey } from "@/lib/video";
+import { EXTRA_OVER_MINIMUM, legalMinimum, minimumPayFor } from "@/lib/wage";
 
 export function ApplyForm({ jobId }: { jobId: number }) {
   const [state, action, pending] = useActionState<JobState, FormData>(applyToJob, {});
@@ -22,33 +23,37 @@ export function ApplyForm({ jobId }: { jobId: number }) {
 export function NewJobForm() {
   const [state, action, pending] = useActionState<JobState, FormData>(createJob, {});
   const field = "flex flex-col gap-1.5 font-semibold";
+  const [minAge, setMinAge] = useState(16);
+  const [pay, setPay] = useState(minimumPayFor(16) + 3);
+  const floor = minimumPayFor(minAge);
   return (
     <form action={action} className="flex flex-col gap-5">
       <label className={field}>שם המשרה
-        <input name="title" required maxLength={80} placeholder="קופאי/ת, מוכר/ת, שליח/ה, עוזר/ת מטבח..." className={`${inputClass} font-normal`} />
+        <input name="title" defaultValue={state.values?.title} required maxLength={80} placeholder="קופאי/ת, מוכר/ת, שליח/ה, עוזר/ת מטבח..." className={`${inputClass} font-normal`} />
       </label>
       <div className="grid gap-5 sm:grid-cols-3">
         <label className={field}>גיל מינימום
-          <input name="minAge" type="number" required min={14} max={99} defaultValue={16} className={`${inputClass} font-normal`} />
+          <input name="minAge" type="number" required min={14} max={99} value={minAge} onChange={(e) => setMinAge(Number(e.target.value))} className={`${inputClass} font-normal`} />
           <span className="text-xs font-normal text-slate-500">אתם קובעים. מי שצעיר מזה לא יראה את המשרה.</span>
         </label>
         <label className={field}>שכר לשעה (₪)
-          <input name="pay" type="number" required min={0} max={500} defaultValue={35} className={`${inputClass} font-normal`} />
+          <input name="pay" type="number" required min={floor} max={500} value={pay} onChange={(e) => setPay(Number(e.target.value))} className={`${inputClass} font-normal`} />
+          <span className={`text-xs font-normal ${pay < floor ? "font-bold text-rose-600" : "text-slate-500"}`}>מינימום באתר לגיל {minAge}+: ₪{floor} (שכר מינימום חוקי ₪{legalMinimum(minAge)} + {EXTRA_OVER_MINIMUM})</span>
         </label>
         <label className={field}>כמה עובדים מחפשים
-          <input name="openings" type="number" min={1} max={50} defaultValue={1} className={`${inputClass} font-normal`} />
+          <input name="openings" type="number" min={1} max={50} defaultValue={state.values?.openings ?? 1} className={`${inputClass} font-normal`} />
         </label>
       </div>
       <div className="grid gap-5 sm:grid-cols-2">
         <label className={field}>ימים
-          <input name="days" maxLength={120} placeholder="א׳-ה׳ ו/או סופי שבוע" className={`${inputClass} font-normal`} />
+          <input name="days" defaultValue={state.values?.days} maxLength={120} placeholder="א׳-ה׳ ו/או סופי שבוע" className={`${inputClass} font-normal`} />
         </label>
         <label className={field}>שעות
-          <input name="hours" maxLength={60} placeholder="16:00-21:00" className={`${inputClass} font-normal`} />
+          <input name="hours" defaultValue={state.values?.hours} maxLength={60} placeholder="16:00-21:00" className={`${inputClass} font-normal`} />
         </label>
       </div>
       <label className={field}>תיאור התפקיד
-        <textarea name="description" rows={5} maxLength={1000} placeholder="מה העבודה כוללת, מה חשוב לכם בעובד, האם צריך ניסיון..." className={`${inputClass} resize-none font-normal`} />
+        <textarea name="description" defaultValue={state.values?.description} rows={5} maxLength={1000} placeholder="מה העבודה כוללת, מה חשוב לכם בעובד, האם צריך ניסיון..." className={`${inputClass} resize-none font-normal`} />
       </label>
       {state.error && <p role="alert" className="text-sm font-semibold text-rose-600">{state.error}</p>}
       <button disabled={pending} className={btnPrimary}>{pending ? "מפרסם..." : "פרסום המשרה"}</button>

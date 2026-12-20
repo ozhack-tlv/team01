@@ -9,6 +9,7 @@ import { applicationLabel, applicationsOf, listOpenJobs } from "@/lib/jobs";
 import { getAnswers } from "@/lib/providers";
 import { str } from "@/lib/survey";
 import { JobCard } from "./parts";
+import { legalMinimum, WAGE_VALID_FROM } from "@/lib/wage";
 
 export default function JobsPage(props: PageProps<"/jobs">) {
   return (
@@ -72,7 +73,7 @@ async function JobsContent({ searchParams }: { searchParams: Promise<Record<stri
           <ul className="mt-2 list-disc ps-5">
             <li>עסק עם תג &quot;מאומת&quot; עבר בדיקה של הצוות. עסק בלי תג, כדאי לבדוק לפני.</li>
             <li>מתחת לגיל 18 צריך אישור הורים, וקיימות הגבלות על שעות ועל סוגי עבודה.</li>
-            <li>לנוער מגיע שכר מינימום לפי גיל. אל תסכימו לפחות. (המידע כללי ואינו ייעוץ משפטי.)</li>
+            <li>לנוער מגיע שכר מינימום לפי גיל (מ-{WAGE_VALID_FROM}): עד 16 ₪{legalMinimum(15)}, בן/בת 16 ₪{legalMinimum(16)}, בן/בת 17 ₪{legalMinimum(17)}, מגיל 18 ₪{legalMinimum(18)} לשעה. אל תסכימו לפחות. (מידע כללי, לא ייעוץ משפטי.)</li>
             <li>נפגשים לראיון במקום ציבורי או בשיחת וידאו, ולא נותנים פרטים אישיים רגישים.</li>
             <li>משהו נראה חשוד? אפשר לדווח על משרה בדף המשרה.</li>
           </ul>

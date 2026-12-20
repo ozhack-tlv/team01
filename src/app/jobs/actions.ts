@@ -10,8 +10,9 @@ import { isTheme } from "@/lib/video";
 import { buildBusinessScript } from "@/lib/videos";
 import { isGender } from "@/lib/gender";
 import { str } from "@/lib/survey";
+import { EXTRA_OVER_MINIMUM, legalMinimum, minimumPayFor } from "@/lib/wage";
 
-export type JobState = { error?: string; ok?: boolean };
+export type JobState = { error?: string; ok?: boolean; values?: Record<string, string> };
 
 const num = (v: FormDataEntryValue | null) => Number(String(v ?? "").trim());
 
@@ -25,11 +26,13 @@ export async function createJob(_prev: JobState, fd: FormData): Promise<JobState
   const minAge = num(fd.get("minAge"));
   const pay = num(fd.get("pay"));
   const openings = num(fd.get("openings")) || 1;
-  if (title.length < 2 || title.length > 80) return { error: "כתבו שם למשרה (2 עד 80 תווים)" };
-  if (!Number.isInteger(minAge) || minAge < 14 || minAge > 99) return { error: "גיל מינימום: מספר שלם בין 14 ל-99" };
-  if (!Number.isFinite(pay) || pay < 0 || pay > 500) return { error: "שכר לשעה: בין 0 ל-500 ₪" };
-  if (!Number.isInteger(openings) || openings < 1 || openings > 50) return { error: "מספר משרות: בין 1 ל-50" };
-  if (days.length > 120 || hours.length > 60 || description.length > 1000) return { error: "אחד השדות ארוך מדי" };
+  const fail = (error: string): JobState => ({ error, values: { title, description, days, hours, openings: String(openings) } });
+  if (title.length < 2 || title.length > 80) return fail("כתבו שם למשרה (2 עד 80 תווים)");
+  if (!Number.isInteger(minAge) || minAge < 14 || minAge > 99) return fail("גיל מינימום: מספר שלם בין 14 ל-99");
+  if (!Number.isInteger(pay) || pay > 500) return fail("שכר לשעה: מספר שלם עד 500 ₪");
+  if (pay < minimumPayFor(minAge)) return fail(`לגיל ${minAge} ומעלה השכר המינימלי באתר הוא ₪${minimumPayFor(minAge)} לשעה (שכר מינימום חוקי ₪${legalMinimum(minAge)} + ${EXTRA_OVER_MINIMUM})`);
+  if (!Number.isInteger(openings) || openings < 1 || openings > 50) return fail("מספר משרות: בין 1 ל-50");
+  if (days.length > 120 || hours.length > 60 || description.length > 1000) return fail("אחד השדות ארוך מדי");
   const rows = await sql`
     insert into jobs (business_id, title, description, min_age, hourly_pay, days, hours, openings)
     values (${user.id}, ${title}, ${description}, ${minAge}, ${pay}, ${days}, ${hours}, ${openings}) returning id`;
