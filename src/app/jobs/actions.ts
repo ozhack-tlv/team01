@@ -72,18 +72,30 @@ export async function applyToJob(_prev: JobState, fd: FormData): Promise<JobStat
   return { ok: true };
 }
 
+// Ready-made message that goes to the applicant in the chat when the business answers.
+function templateFor(status: string, name: string, title: string, business: string): string {
+  if (status === "invited") return `היי ${name}! ראינו את המועמדות שלך למשרה "${title}" ב${business} ונשמח להזמין אותך לראיון קצר בשיחת וידאו. מתי נוח לך השבוע?`;
+  if (status === "hired") return `מזל טוב ${name}! התקבלת למשרה "${title}" ב${business} 🎉 נשמח לתאם איתך את היום הראשון. כתוב/י לנו מתי נוח.`;
+  return `היי ${name}, תודה על ההתעניינות במשרה "${title}". הפעם בחרנו להתקדם עם מועמד אחר. בהצלחה בהמשך, ונשמח לראות אותך במשרות הבאות!`;
+}
+
 export async function setApplicationStatus(fd: FormData) {
   const user = await requireUser();
   const id = num(fd.get("applicationId"));
   const status = String(fd.get("status") ?? "");
   if (!Number.isSafeInteger(id) || !["invited", "hired", "rejected"].includes(status)) return;
-  const rows = await sql`
-    update job_applications a set status = ${status}, updated_at = now()
-    from jobs j where a.id = ${id} and j.id = a.job_id and j.business_id = ${user.id} returning a.job_id`;
-  if (rows[0]) {
-    revalidatePath(`/jobs/${rows[0].job_id}/applicants`);
-    revalidatePath("/jobs");
-  }
+  const found = await sql`
+    select a.status, a.job_id, a.applicant_id, j.title, u.first_name
+    from job_applications a join jobs j on j.id = a.job_id join users u on u.id = a.applicant_id
+    where a.id = ${id} and j.business_id = ${user.id}`;
+  const a = found[0];
+  if (!a || a.status === status) return;
+  await sql`update job_applications set status = ${status}, updated_at = now() where id = ${id}`;
+  const biz = await getBusiness(user.id);
+  await sql`insert into messages (sender_id, receiver_id, body) values (${user.id}, ${a.applicant_id}, ${templateFor(status, String(a.first_name), String(a.title), biz?.name ?? "העסק")})`;
+  revalidatePath(`/jobs/${a.job_id}/applicants`);
+  revalidatePath("/jobs");
+  revalidatePath(`/chat/${a.applicant_id}`);
 }
 
 export async function reportJob(fd: FormData) {

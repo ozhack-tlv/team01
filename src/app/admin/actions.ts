@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { randomBytes } from "node:crypto";
-import { getCurrentUser, hashPassword } from "@/lib/auth";
+import { createSession, getCurrentUser, hashPassword } from "@/lib/auth";
 import { sql } from "@/lib/db";
 
 async function admin() {
@@ -87,4 +87,57 @@ export async function clearJobReports(fd: FormData) {
   if (!Number.isSafeInteger(jid)) return;
   await sql`delete from job_reports where job_id = ${jid}`;
   refresh();
+}
+
+// ---- Presentation accounts: a student, a teacher and a business, ready for the demo ----
+export type ShowState = { accounts?: { username: string; password: string; label: string }[]; error?: string };
+
+function tempPassword() {
+  const alphabet = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789";
+  return Array.from(randomBytes(10), (b) => alphabet[b % alphabet.length]).join("");
+}
+
+export async function prepareShow(): Promise<ShowState> {
+  await admin();
+  await sql`delete from users where username like 'show\\_%' and not is_demo`;
+  const BIZ = "עסק שמחפש עובדים";
+  const specs = [
+    { u: "show_student", label: "תלמידה (לקוחה)", first: "נועה", last: "כהן", role: "customer", gender: "female", a: { age: "16", city: "תל אביב", neighborhood: "נווה צדק", phone: "050-1111111", school: "עמוס עוז", grade: "י׳", categories: ["music", "tech"], mode: "שניהם" } },
+    { u: "show_teacher", label: "מורה (נותן שירות)", first: "יובל", last: "לוי", role: "provider", gender: "male", a: { kind: "נותן שירות (מורה, מאמן ועוד)", age: "27", city: "תל אביב", neighborhood: "נווה צדק", phone: "050-2222222", profession: "music", experience: "5 שנים", bio: "מורה לגיטרה בסבלנות ובכיף. כל שיעור מתחיל משיר שאוהבים.", languages: ["עברית", "אנגלית"], price: "90", mode: "שניהם", days: ["ראשון", "שלישי", "חמישי"], hours: "אחר הצהריים" } },
+    { u: "show_business", label: "עסק שמחפש עובדים", first: "מאפיית", last: "הבוקר", role: "provider", gender: "female", verified: true, a: { kind: BIZ, bizName: "מאפיית הבוקר", bizType: "קפה / מסעדה", city: "תל אביב", neighborhood: "נווה צדק", address: "שבזי 20", phone: "03-5559999", bio: "מאפייה שכונתית עם צוות צעיר. מחפשים נערים ונערות אחראים לעבודה אחרי הלימודים." } },
+  ] as const;
+  const out: NonNullable<ShowState["accounts"]> = [];
+  for (const s of specs) {
+    const password = tempPassword();
+    const rows = await sql`
+      insert into users (first_name, last_name, username, email, password_hash, role, gender, verified, terms_accepted_at)
+      values (${s.first}, ${s.last}, ${s.u}, ${s.u + "@show.invalid"}, ${await hashPassword(password)}, ${s.role}, ${s.gender}, ${"verified" in s}, now()) returning id`;
+    await sql`insert into profiles (user_id, answers) values (${rows[0].id}, ${JSON.stringify(s.a)}::jsonb)`;
+    if (s.u === "show_business") {
+      await sql`insert into jobs (business_id, title, description, min_age, hourly_pay, days, hours, openings) values
+        (${rows[0].id}, 'עוזר/ת אופה', 'הכנות בבוקר, סידור הדלפק ושירות ללקוחות. לא צריך ניסיון.', 16, 38, 'א׳-ה׳', '15:00-20:00', 2),
+        (${rows[0].id}, 'קופאי/ת סופי שבוע', 'עבודה בקופה בימי שישי ושבת.', 17, 40, 'שישי-שבת', '08:00-14:00', 1)`;
+    }
+    out.push({ username: s.u, password, label: s.label });
+  }
+  revalidatePath("/admin");
+  revalidatePath("/jobs");
+  return { accounts: out };
+}
+
+export async function deleteShow() {
+  await admin();
+  await sql`delete from users where username like 'show\\_%' and not is_demo`;
+  revalidatePath("/admin");
+  revalidatePath("/jobs");
+}
+
+// Signs the admin's browser in as a presentation account (and keeps the admin account in the switch menu).
+export async function loginAsShow(fd: FormData) {
+  await admin();
+  const username = String(fd.get("username") ?? "");
+  const rows = await sql`select id from users where username = ${username} and username like 'show\\_%' and not is_demo`;
+  if (!rows[0]) return;
+  await createSession(Number(rows[0].id));
+  redirect("/home");
 }

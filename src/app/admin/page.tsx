@@ -8,6 +8,7 @@ import { sql } from "@/lib/db";
 import { BUSINESS_KIND } from "@/lib/survey";
 import { clearJobReports, clearReports, closeJobAdmin, dismissReset, setSuspended, setVerified } from "./actions";
 import { ResetButton } from "./ResetButton";
+import { ShowPanel } from "./ShowPanel";
 
 export default function AdminPage() {
   return (
@@ -45,6 +46,8 @@ async function Content() {
       string_agg(nullif(x.reason, ''), ' | ') as reasons
     from user_reports x join users u on u.id = x.reported_id group by u.id order by reports desc limit 50`;
 
+  const showAccounts = await sql`select username, first_name, role from users where username like 'show\\_%' and not is_demo order by id`;
+  const labelOf = (u: string) => (u === "show_student" ? "תלמידה (לקוחה)" : u === "show_teacher" ? "מורה (נותן שירות)" : "עסק שמחפש עובדים");
   const resets = await sql`
     select r.id, r.created_at, u.first_name, u.last_name, u.username, u.email, u.role
     from password_resets r join users u on u.id = r.user_id where r.handled_at is null order by r.created_at`;
@@ -57,6 +60,11 @@ async function Content() {
         <p className="mt-2 text-slate-500">רק עסקים שאומתו מופיעים לבני נוער. לפני אימות: מתקשרים למספר שהעסק רשם ובודקים שהוא אמיתי.</p>
 
         <section className="mt-8">
+          <h2 className="text-xl font-extrabold">🎭 חשבונות להצגה</h2>
+          <ShowPanel existing={showAccounts.map((r) => ({ username: String(r.username), label: labelOf(String(r.username)) }))} />
+        </section>
+
+        <section className="mt-10">
           <h2 className="text-xl font-extrabold">בקשות איפוס סיסמה ({resets.length})</h2>
           <p className="mt-1 text-sm text-slate-500">לפני שנותנים סיסמה זמנית, מוודאים מי מבקש (מכירים אותו או פוגשים אותו). את הסיסמה מוסרים רק לו.</p>
           <div className="mt-3 grid gap-3">
