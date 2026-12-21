@@ -14,7 +14,7 @@ export const themes = {
 export type ThemeKey = keyof typeof themes;
 export const isTheme = (t: string): t is ThemeKey => t in themes;
 
-export type Scene = { title: string; text: string; emoji: string; seconds: number; big?: string; say?: string; shot?: string; montage?: string[]; demo?: DemoKind };
+export type Scene = { title: string; text: string; emoji: string; seconds: number; wt?: number[]; big?: string; say?: string; shot?: string; montage?: string[]; demo?: DemoKind };
 
 export type VideoScript = {
   name: string;
@@ -120,20 +120,20 @@ export const siteAd: VideoScript = {
   intro: "logo",
   cta: "הצטרפו עכשיו ←",
   scenes: [
-    { title: "ברוכים הבאים", text: "שלום וברוכים הבאים לאתר NearMe+", say: "שלום, וברוכים הבאים, לניר מי פלוס.", emoji: "📍", seconds: 4.9 },
-    { title: "מכירים את זה?", text: "צריכים מורה, בייביסיטר או עבודה ראשונה? ואיך יודעים למי לסמוך?", emoji: "🤔", seconds: 6.6 },
-    { title: "הכול קרוב אליכם", text: "כאן מוצאים נותני שירות מהשכונה, הכול במקום אחד.", emoji: "🧩", seconds: 4.9, shot: "/ad/categories.png" },
-    { title: "נרשמים בדקה", text: "עונים על שאלון קצר, ומקבלים התאמה אישית.", emoji: "📝", seconds: 4.5, shot: "/ad/survey.png" },
-    { title: "מי מתאים לכם", text: "רואים אחוז התאמה, וגם מבינים למה.", emoji: "🎯", seconds: 4, demo: "search" },
-    { title: "אפשר לסמוך", text: "ציון אמון, ביקורות אמיתיות ואימות זהות.", emoji: "🛡️", seconds: 4.4, demo: "trust" },
-    { title: "מי קרוב אליכם", text: "המפה מראה מי קרוב, וכמה זה עולה.", emoji: "🗺️", seconds: 4.1, demo: "map" },
-    { title: "מדברים ישר", text: "שואלים בצ׳אט או בשיחת וידאו, בלי למסור טלפון.", emoji: "💬", seconds: 4.9, demo: "chat" },
-    { title: "קובעים בלחיצה", text: "בוחרים יום ושעה, והמורה מאשר.", emoji: "📅", seconds: 4.1, demo: "book" },
-    { title: "מסלול למידה", text: "כותבים מטרה, והאתר בונה תוכנית עם המורה המתאים.", emoji: "🎸", seconds: 4.9, demo: "learn" },
-    { title: "צריך עכשיו?", text: "בקשה דחופה, ותוך שניות נותני שירות פנויים עונים.", emoji: "🚨", seconds: 5, demo: "sos" },
-    { title: "עבודה ראשונה", text: "עסקים מאומתים בשכונה מחפשים עובדים צעירים, בגיל ובשכר הנכון.", emoji: "💼", seconds: 6.1, demo: "jobs" },
-    { title: "סרטון בלחיצה", text: "מורים ועסקים יוצרים סרטון הצגה לעצמם בלחיצה אחת.", emoji: "🎬", seconds: 5, demo: "studio" },
-    { title: "הכול במקום אחד", text: "למצוא, ללמוד ולעבוד, באפליקציה אחת.", emoji: "✨", seconds: 4.9, montage: ["/ad/categories.png", "/ad/survey.png", "/ad/cards.png", "/ad/map.webp", "/ad/dashboard.png", "/ad/studio.png"] },
-    { title: "הצטרפו אלינו", text: "הצטרפו עכשיו לאתר NearMe+", say: "הצטרפו עכשיו, לניר מי פלוס.", emoji: "🚀", seconds: 4.2 },
+    { title: "ברוכים הבאים", text: "שלום וברוכים הבאים לאתר NearMe+", say: "שלום, וברוכים הבאים, לניר מי פלוס.", emoji: "📍", seconds: 5.2, wt: [0.1, 0.1, 1.5, 1.5, 2.7] },
+    { title: "מכירים את זה?", text: "צריכים מורה, בייביסיטר או עבודה ראשונה? ואיך יודעים למי לסמוך?", emoji: "🤔", seconds: 6.9, wt: [0.1, 0.52, 1.16, 1.93, 2.06, 2.36, 3.66, 4.02, 4.3, 4.49] },
+    { title: "הכול קרוב אליכם", text: "כאן מוצאים נותני שירות מהשכונה, הכול במקום אחד.", emoji: "🧩", seconds: 5.3, wt: [0.1, 0.4, 0.76, 1.05, 1.37, 2.29, 2.66, 3.02], shot: "/ad/categories.png" },
+    { title: "נרשמים בדקה", text: "עונים על שאלון קצר, ומקבלים התאמה אישית.", emoji: "📝", seconds: 4.8, wt: [0.1, 0.45, 0.54, 0.89, 1.69, 2.21, 2.54], shot: "/ad/survey.png" },
+    { title: "מי מתאים לכם", text: "רואים אחוז התאמה, וגם מבינים למה.", emoji: "🎯", seconds: 4.3, wt: [0.1, 0.41, 0.67, 1.48, 1.8, 2.15], demo: "search" },
+    { title: "אפשר לסמוך", text: "ציון אמון, ביקורות אמיתיות ואימות זהות.", emoji: "🛡️", seconds: 4.7, wt: [0.1, 0.46, 1.16, 1.58, 2.09, 2.45], demo: "trust" },
+    { title: "מי קרוב אליכם", text: "המפה מראה מי קרוב, וכמה זה עולה.", emoji: "🗺️", seconds: 4.4, wt: [0.1, 0.56, 0.82, 0.91, 1.71, 2.1, 2.22], demo: "map" },
+    { title: "מדברים ישר", text: "שואלים בצ׳אט או בשיחת וידאו, בלי למסור טלפון.", emoji: "💬", seconds: 5.2, wt: [0.1, 0.56, 0.97, 1.09, 1.5, 2.25, 2.51, 2.84], demo: "chat" },
+    { title: "קובעים בלחיצה", text: "בוחרים יום ושעה, והמורה מאשר.", emoji: "📅", seconds: 4.4, wt: [0.12, 0.56, 0.72, 1.53, 1.99], demo: "book" },
+    { title: "מסלול למידה", text: "כותבים מטרה, והאתר בונה תוכנית עם המורה המתאים.", emoji: "🎸", seconds: 5.2, wt: [0.11, 0.43, 1.18, 1.71, 1.94, 2.35, 2.52, 2.8], demo: "learn" },
+    { title: "צריך עכשיו?", text: "בקשה דחופה, ותוך שניות נותני שירות פנויים עונים.", emoji: "🚨", seconds: 5, wt: [0.12, 0.48, 1.24, 1.52, 1.89, 2.17, 2.5, 2.82], demo: "sos" },
+    { title: "עבודה ראשונה", text: "עסקים מאומתים בשכונה מחפשים עובדים צעירים, בגיל ובשכר הנכון.", emoji: "💼", seconds: 6.4, wt: [0.1, 0.55, 1.01, 1.42, 1.86, 2.13, 3.05, 3.56, 4.07], demo: "jobs" },
+    { title: "סרטון בלחיצה", text: "מורים ועסקים יוצרים סרטון הצגה לעצמם בלחיצה אחת.", emoji: "🎬", seconds: 5.3, wt: [0.1, 0.45, 0.92, 1.23, 1.67, 2.14, 2.56, 3], demo: "studio" },
+    { title: "הכול במקום אחד", text: "למצוא, ללמוד ולעבוד, באפליקציה אחת.", emoji: "✨", seconds: 5.2, wt: [0.12, 0.92, 1.28, 2.24, 2.92], montage: ["/ad/categories.png", "/ad/survey.png", "/ad/cards.png", "/ad/map.webp", "/ad/dashboard.png", "/ad/studio.png"] },
+    { title: "הצטרפו אלינו", text: "הצטרפו עכשיו לאתר NearMe+", say: "הצטרפו עכשיו, לניר מי פלוס.", emoji: "🚀", seconds: 4.2, wt: [0.1, 0.62, 1.41, 1.77] },
   ],
 };

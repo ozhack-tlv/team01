@@ -401,7 +401,13 @@ function draw(ctx: CanvasRenderingContext2D, script: VideoScript, starts: number
 
   let current: number;
   if (charPos !== null && !scene.say && !/[A-Za-z]/.test(scene.text)) current = starts2.filter((s) => s <= charPos).length - 1;
-  else current = Math.floor(ease(p / 0.92) * words.length);
+  else if (scene.wt && scene.wt.length === words.length) {
+    // Word times measured from the narration audio (seconds), narration starts 0.3s into the scene.
+    current = 0;
+    scene.wt.forEach((w, i) => {
+      if (lt >= w + 0.25) current = i;
+    });
+  } else current = Math.floor(ease(p / 0.92) * words.length);
   current = Math.min(current, words.length - 1);
 
   let wi = 0;
