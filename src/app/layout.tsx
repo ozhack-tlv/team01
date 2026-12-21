@@ -1,12 +1,15 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { CallManager } from "@/components/CallManager";
 
 // TODO(צוות): לשנות לשם האפליקציה ולתיאור שלה
 export const metadata: Metadata = {
   title: "NearMe+",
+  appleWebApp: { capable: true, title: "NearMe+", statusBarStyle: "default" },
   description: "כל מי שאתם צריכים, במרחק הליכה: מורים, מאמנים ועוזרים מהשכונה",
 };
+
+export const viewport: Viewport = { themeColor: "#6d28d9" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
