@@ -2,8 +2,8 @@
 // Each demo draws inside a phone-like card centered at (cx, 400) and animates with the scene's local time.
 
 type C = CanvasRenderingContext2D;
-export type DemoKind = "filters" | "reviews" | "notifications" | "search" | "map" | "trust" | "chat" | "book" | "homework" | "dashboard" | "studio";
-export const demoKinds: DemoKind[] = ["filters", "reviews", "notifications", "search", "map", "trust", "chat", "book", "homework", "dashboard", "studio"];
+export type DemoKind = "filters" | "reviews" | "notifications" | "search" | "map" | "trust" | "chat" | "book" | "homework" | "dashboard" | "studio" | "jobs" | "sos" | "learn";
+export const demoKinds: DemoKind[] = ["filters", "reviews", "notifications", "search", "map", "trust", "chat", "book", "homework", "dashboard", "studio", "jobs", "sos", "learn"];
 
 const clamp = (t: number) => Math.min(1, Math.max(0, t));
 const ease = (t: number) => 1 - Math.pow(1 - clamp(t), 3);
@@ -95,6 +95,17 @@ export function drawDemo(c: C, kind: DemoKind, lt: number, time: number, accent:
   c.clip();
   box(c, -285, -265, 570, 14, 0, via);
   DEMOS[kind](c, lt, accent, via);
+  // one soft shine sweeps across the screen as it appears
+  const sh = clamp((lt - 0.35) / 0.9);
+  if (sh > 0 && sh < 1) {
+    const gx = -420 + sh * 840;
+    const g = c.createLinearGradient(gx - 110, 0, gx + 110, 0);
+    g.addColorStop(0, "rgba(255,255,255,0)");
+    g.addColorStop(0.5, "rgba(255,255,255,0.38)");
+    g.addColorStop(1, "rgba(255,255,255,0)");
+    c.fillStyle = g;
+    c.fillRect(-285, -265, 570, 530);
+  }
   c.restore();
   c.restore();
 }
@@ -141,6 +152,140 @@ const DEMOS: Record<DemoKind, (c: C, lt: number, accent: string, via: string) =>
     text(c, `נמצאו ${n} נותני שירות שמתאימים`, 0, 236, 24, via, "center", 800);
     const [x, y] = path(lt, [[0, 100, 180], [0.9, 190, -100], [1.4, 150, -4], [2.6, -80, -4], [2.9, -80, 110], [3.5, -200, 168], [3.9, -200, 168]]);
     cursor(c, x, y, Math.max(pulse(lt, 1.1), pulse(lt, 3), pulse(lt, 3.6)));
+    void accent;
+  },
+
+  jobs(c, lt, accent, via) {
+    text(c, "עבודות לנוער", 255, -205, 36, "#0f172a", "right", 800);
+    // age chip pops in first
+    const chipT = ease((lt - 0.3) / 0.4);
+    c.save();
+    c.globalAlpha = chipT;
+    box(c, -255, -232, 190, 44, 22, "#ede9fe");
+    text(c, "מותאם לגיל 16", -160, -202, 21, via, "center", 800);
+    c.restore();
+    const jobs = [
+      { t: "מלצר/ית", s: "קפה השכונה", pay: "₪36", at: 0.6 },
+      { t: "קופאי/ת", s: "הפיצוציה של שמעון", pay: "₪34", at: 1.2 },
+    ];
+    jobs.forEach((j, i) => {
+      const k = ease((lt - j.at) / 0.55);
+      const y = -150 + i * 150 + (1 - k) * 60;
+      c.save();
+      c.globalAlpha = k;
+      box(c, -255, y, 510, 128, 28, "#ffffff", "#e2e8f0");
+      text(c, j.t, 235, y + 44, 32, "#0f172a", "right", 800);
+      text(c, `${j.s} · מאומת ✓`, 235, y + 80, 21, "#64748b", "right", 600);
+      box(c, -235, y + 18, 150, 50, 25, "#d1fae5");
+      text(c, `${j.pay} לשעה`, -160, y + 52, 24, "#047857", "center", 800);
+      // apply button on the first card
+      const sent = i === 0 && lt > 3.1;
+      if (i === 0) {
+        box(c, -235, y + 78, 210, 38, 19, sent ? "#10b981" : via);
+        text(c, sent ? "נשלחה ✓" : "הגשת מועמדות", -130, y + 104, 20, "#fff", "center", 800);
+      }
+      c.restore();
+    });
+    const wage = ease((lt - 3.7) / 0.5);
+    if (wage > 0) {
+      c.save();
+      c.globalAlpha = wage;
+      c.translate(0, (1 - wage) * 30);
+      box(c, -255, 160, 510, 70, 22, "#fef3c7");
+      text(c, "שכר מינימום לגיל + 2 ₪, תמיד", 0, 206, 26, "#92400e", "center", 800);
+      c.restore();
+    }
+    const [x, y] = path(lt, [[0, 160, 230], [2.4, 160, 230], [2.9, -140, -42], [3.4, -140, -42]]);
+    cursor(c, x, y, pulse(lt, 3));
+    void accent;
+  },
+
+  sos(c, lt, accent, via) {
+    // pulsing siren
+    const beat = 0.5 + 0.5 * Math.sin(lt * 7);
+    c.beginPath();
+    c.arc(215, -190, 44 + beat * 10, 0, Math.PI * 2);
+    c.fillStyle = `rgba(244,63,94,${0.12 + 0.18 * beat})`;
+    c.fill();
+    c.beginPath();
+    c.arc(215, -190, 30, 0, Math.PI * 2);
+    c.fillStyle = "#f43f5e";
+    c.fill();
+    text(c, "!", 215, -177, 40, "#fff", "center", 900);
+    text(c, "צריך מישהו עכשיו", 160, -178, 34, "#0f172a", "right", 800);
+    const rq = ease((lt - 0.3) / 0.5);
+    c.save();
+    c.globalAlpha = rq;
+    box(c, -255, -125, 510, 70, 22, "#f8fafc", "#e2e8f0");
+    text(c, "המחשב לא נדלק והמבחן מחר", 235, -80, 26, "#1e293b", "right", 700);
+    c.restore();
+    // timer
+    const secs = Math.min(9, Math.floor(Math.max(0, lt - 0.8) * 2.2));
+    text(c, `נשלח לפני 0:0${secs}`, -255, -30, 21, "#e11d48", "left", 800);
+    const people = [
+      { n: "ספיר אברהם", r: "4.9 ★", at: 1.6 },
+      { n: "מאיה טל", r: "4.5 ★", at: 2.5 },
+      { n: "אריאל ביטון", r: "4.3 ★", at: 3.4 },
+    ];
+    people.forEach((p, i) => {
+      const k = ease((lt - p.at) / 0.5);
+      const y = 0 + i * 86 + (1 - k) * 40;
+      c.save();
+      c.globalAlpha = k;
+      box(c, -255, y, 510, 74, 24, "#ffffff", "#ddd6fe");
+      c.beginPath();
+      c.arc(207, y + 37, 26, 0, Math.PI * 2);
+      c.fillStyle = via;
+      c.fill();
+      text(c, p.n.slice(0, 1), 207, y + 47, 28, "#fff", "center", 800);
+      text(c, p.n, 165, y + 33, 25, "#0f172a", "right", 800);
+      text(c, `${p.r} · פנוי/ה עכשיו`, 165, y + 60, 19, "#059669", "right", 700);
+      box(c, -240, y + 17, 130, 40, 20, via);
+      text(c, "לדבר עכשיו", -175, y + 44, 19, "#fff", "center", 800);
+      c.restore();
+    });
+    const [x, y] = path(lt, [[0, 200, 215], [3.9, 200, 215], [4.5, -175, 190]]);
+    cursor(c, x, y, pulse(lt, 4.5));
+    void accent;
+  },
+
+  learn(c, lt, accent, via) {
+    text(c, "מסלול למידה", 255, -205, 36, "#0f172a", "right", 800);
+    box(c, -255, -165, 510, 70, 22, "#f8fafc", "#e2e8f0");
+    const goal = "לנגן גיטרה בהופעה";
+    const n = Math.min(goal.length, Math.floor(Math.max(0, lt - 0.4) * 11));
+    text(c, goal.slice(0, n) + (lt < 2 && Math.floor(lt * 3) % 2 === 0 ? "|" : ""), 235, -120, 28, "#1e293b", "right", 700);
+    // progress bar
+    const prog = 0.36 * ease((lt - 2.2) / 1.6);
+    text(c, "התקדמות", 255, -52, 22, "#64748b", "right", 700);
+    text(c, `${Math.round(prog * 100)}%`, -255, -52, 22, via, "left", 800);
+    box(c, -255, -36, 510, 16, 8, "#e2e8f0");
+    if (prog > 0) box(c, 255 - 510 * prog, -36, 510 * prog, 16, 8, via);
+    const steps = ["לקנות גיטרה ולכוון אותה", "אקורדים ראשונים", "שיר שלם בלי להפסיק", "הופעה מול חברים"];
+    steps.forEach((s, i) => {
+      const k = ease((lt - 1.0 - i * 0.35) / 0.45);
+      const y = 2 + i * 56 + (1 - k) * 30;
+      const done = i < 2 && lt > 2.4 + i * 0.5;
+      c.save();
+      c.globalAlpha = k;
+      box(c, -255, y, 510, 46, 16, done ? "#ecfdf5" : "#ffffff", done ? "#a7f3d0" : "#e2e8f0");
+      c.beginPath();
+      c.arc(227, y + 23, 14, 0, Math.PI * 2);
+      c.fillStyle = done ? "#10b981" : "#e2e8f0";
+      c.fill();
+      if (done) text(c, "✓", 227, y + 31, 20, "#fff", "center", 900);
+      text(c, s, 196, y + 31, 22, "#0f172a", "right", 700);
+      c.restore();
+    });
+    const t = ease((lt - 4) / 0.5);
+    if (t > 0) {
+      c.save();
+      c.globalAlpha = t;
+      c.translate(0, (1 - t) * 20);
+      box(c, -255, 222, 510, 36, 18, "#ede9fe");
+      text(c, "המורה המתאים ביותר: 77% התאמה", 0, 247, 21, via, "center", 800);
+      c.restore();
+    }
     void accent;
   },
 
