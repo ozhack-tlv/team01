@@ -107,6 +107,7 @@ export async function prepareShow(): Promise<ShowState> {
     { u: "show_business", label: "עסק שמחפש עובדים", first: "מאפיית", last: "הבוקר", role: "provider", gender: "female", verified: true, a: { kind: BIZ, bizName: "מאפיית הבוקר", bizType: "קפה / מסעדה", city: "תל אביב", neighborhood: "נווה צדק", address: "שבזי 20", phone: "03-5559999", bio: "מאפייה שכונתית עם צוות צעיר. מחפשים נערים ונערות אחראים לעבודה אחרי הלימודים." } },
   ] as const;
   const out: NonNullable<ShowState["accounts"]> = [];
+  const ids: Record<string, number> = {};
   for (const s of specs) {
     const password = tempPassword();
     const rows = await sql`
@@ -118,10 +119,27 @@ export async function prepareShow(): Promise<ShowState> {
         (${rows[0].id}, 'עוזר/ת אופה', 'הכנות בבוקר, סידור הדלפק ושירות ללקוחות. לא צריך ניסיון.', 16, 38, 'א׳-ה׳', '15:00-20:00', 2),
         (${rows[0].id}, 'קופאי/ת סופי שבוע', 'עבודה בקופה בימי שישי ושבת.', 17, 40, 'שישי-שבת', '08:00-14:00', 1)`;
     }
+    ids[s.u] = Number(rows[0].id);
     out.push({ username: s.u, password, label: s.label });
+  }
+  // Demo content so every screen of the presentation has something to show.
+  const student = ids.show_student;
+  const teacher = ids.show_teacher;
+  const firstJob = await sql`select id from jobs where business_id = ${ids.show_business} order by id limit 1`;
+  if (firstJob[0]) {
+    await sql`insert into job_applications (job_id, applicant_id, message) values (${firstJob[0].id}, ${student}, 'היי! אני בת 16 מנווה צדק, אחראית ויכולה להתחיל מיד אחרי הלימודים.')`;
+  }
+  const sos = await sql`insert into sos_requests (customer_id, category, details, city, neighborhood) values (${student}, 'music', 'צריכה מורה לגיטרה לשיעור דחוף לפני מבחן הופעה מחר', 'תל אביב', 'נווה צדק') returning id`;
+  await sql`insert into sos_responses (request_id, provider_id) values (${sos[0].id}, ${teacher})`;
+  const track = await sql`insert into learning_tracks (user_id, category, goal, weeks, lessons_per_week) values (${student}, 'music', 'לנגן גיטרה בהופעה של סוף השנה', 6, 2) returning id`;
+  const steps = ["לימוד אקורדים בסיסיים", "מעבר חלק בין אקורדים", "קצב ונגינה לשיר שלם", "חזרות לקראת ההופעה"];
+  for (let i = 0; i < steps.length; i++) {
+    await sql`insert into learning_steps (track_id, position, week, title, done_at) values (${track[0].id}, ${i + 1}, ${i + 1}, ${steps[i]}, ${i < 2 ? new Date().toISOString() : null})`;
   }
   revalidatePath("/admin");
   revalidatePath("/jobs");
+  revalidatePath("/sos");
+  revalidatePath("/learn");
   return { accounts: out };
 }
 
