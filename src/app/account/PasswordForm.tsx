@@ -8,8 +8,8 @@ export function PasswordForm() {
   const [state, action, pending] = useActionState<FormState, FormData>(changePassword, {});
   return (
     <form action={action} className="flex flex-col gap-5">
-      <input name="current" type="password" required dir="ltr" placeholder="סיסמה נוכחית" autoComplete="current-password" className={`${inputClass} text-start`} />
-      <input name="next" type="password" required minLength={8} dir="ltr" placeholder="סיסמה חדשה (לפחות 8 תווים)" autoComplete="new-password" className={`${inputClass} text-start`} />
+      <input name="current" aria-label="סיסמה נוכחית" type="password" required dir="ltr" placeholder="סיסמה נוכחית" autoComplete="current-password" className={`${inputClass} text-start`} />
+      <input name="next" aria-label="סיסמה חדשה" type="password" required minLength={8} dir="ltr" placeholder="סיסמה חדשה (לפחות 8 תווים)" autoComplete="new-password" className={`${inputClass} text-start`} />
       {state.error && (
         <p role="alert" className="rounded-2xl bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700">{state.error}</p>
       )}

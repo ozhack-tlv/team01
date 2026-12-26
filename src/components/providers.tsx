@@ -176,7 +176,8 @@ export function ProviderCard({ p, match, km }: { p: Provider; match?: Match | nu
         {place && <span className="rounded-full bg-slate-100 px-3 py-1 text-slate-600">📍 {place}</span>}
         {km !== null && km !== undefined && <span className="rounded-full bg-emerald-50 px-3 py-1 text-emerald-700">{kmLabel(km)}</span>}
         {str(p.a, "mode") && <span className="rounded-full bg-slate-100 px-3 py-1 text-slate-600">{str(p.a, "mode")}</span>}
-        {price && <span className="ms-auto font-bold text-slate-900">₪{price} <span className="font-normal text-slate-500">לשעה</span></span>}
+        {Number(price) === 0 && price && <span className="ms-auto font-bold text-emerald-700">בחינם</span>}
+        {Number(price) > 0 && <span className="ms-auto font-bold text-slate-900">₪{price} <span className="font-normal text-slate-500">לשעה</span></span>}
       </div>
     </Link>
   );

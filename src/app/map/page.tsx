@@ -57,7 +57,7 @@ async function Content({ searchParams }: { searchParams: Promise<Record<string, 
         <h1 className="text-3xl font-extrabold sm:text-4xl">🗺️ מי קרוב אליכם</h1>
         <p className="mt-2 text-slate-500">לחצו על כרטיס כדי לראות את הפרופיל. אפשר לגרור ולסובב את המפה (Ctrl + גרירה לשינוי זווית).</p>
         <form className="mt-4 flex flex-wrap gap-3">
-          <select name="category" defaultValue={category} className="rounded-2xl border border-slate-200 bg-white px-4 py-3">
+          <select name="category" aria-label="קטגוריה" defaultValue={category} className="rounded-2xl border border-slate-200 bg-white px-4 py-3">
             <option value="">כל הקטגוריות</option>
             {cats.map((c) => (
               <option key={c!.id} value={c!.id}>{c!.emoji} {c!.label}</option>

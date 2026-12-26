@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { btnPrimary, inputClass, Shell } from "@/components/nearme";
+import { btnGhost, btnPrimary, inputClass, Shell } from "@/components/nearme";
 import { AppHeader, ProviderCard, providerText } from "@/components/providers";
 import { requireUser } from "@/lib/auth";
 import { distanceKm } from "@/lib/geo";
@@ -9,6 +9,8 @@ import { getAnswers, listProviders } from "@/lib/providers";
 import { categories, categoryById, days, list, str, teachingStyles } from "@/lib/survey";
 
 const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
+
+const PAGE = 12; // cards added by every click on "show more"
 
 export default function SearchPage(props: PageProps<"/search">) {
   return (
@@ -70,6 +72,12 @@ async function SearchContent({ searchParams }: { searchParams: Promise<Record<st
   if (sort === "trust") results.sort((a, b) => b.trust.score - a.trust.score);
   if (sort === "distance") results.sort((a, b) => (km.get(a.id) ?? 999) - (km.get(b.id) ?? 999));
 
+  // Show the first cards only; "show more" is a link to the same search with a bigger n.
+  const shown = Math.min(300, Math.max(PAGE, Math.floor(Number(first(sp.n))) || PAGE));
+  const more = new URLSearchParams();
+  for (const [k, v] of Object.entries(sp)) if (first(v) && k !== "n") more.set(k, first(v));
+  more.set("n", String(shown + PAGE));
+
   const cat = categoryById(category);
   const activeCount = [category, city, mode, day, maxPrice, minRating, gender, maxKm, minMatch, style, verifiedOnly, sort].filter(Boolean).length;
   const advanced = Boolean(gender || maxKm || minMatch || style || verifiedOnly);
@@ -96,7 +104,7 @@ async function SearchContent({ searchParams }: { searchParams: Promise<Record<st
             <input name="q" aria-label="חיפוש חופשי" defaultValue={first(sp.q)} placeholder="מה מחפשים?" className={`${inputClass} flex-1`} />
             <button className={`${btnPrimary} px-6 py-3.5`}>חיפוש</button>
           </div>
-          <details open={activeCount > 0} className="rounded-2xl border border-white bg-white/70 p-4 shadow-sm">
+          <details className="rounded-2xl border border-white bg-white/70 p-4 shadow-sm">
             <summary className="cursor-pointer select-none font-semibold text-violet-700">🎛️ סינון{activeCount > 0 ? ` (${activeCount} פעילים)` : ""}</summary>
             <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <select name="category" aria-label="קטגוריה" defaultValue={category} className={inputClass}>
@@ -189,11 +197,19 @@ async function SearchContent({ searchParams }: { searchParams: Promise<Record<st
             </p>
           </div>
         ) : (
+          <>
           <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {results.map((p) => (
+            {results.slice(0, shown).map((p) => (
               <ProviderCard key={p.id} p={p} match={matches.get(p.id)} km={km.get(p.id)} />
             ))}
           </div>
+          {results.length > shown && (
+            <div className="mt-8 text-center">
+              <p className="text-sm text-slate-500">מוצגים {shown} מתוך {results.length}</p>
+              <Link href={`/search?${more}`} scroll={false} replace prefetch={false} className={`${btnGhost} mt-3 w-full sm:w-auto`}>הצג עוד {Math.min(PAGE, results.length - shown)}</Link>
+            </div>
+          )}
+          </>
         )}
       </main>
     </>

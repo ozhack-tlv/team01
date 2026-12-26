@@ -26,15 +26,15 @@ export function BookingForm({ providerId, slots, days, min }: Props & { provider
       <input type="hidden" name="providerId" value={providerId} />
       {days.length > 0 && <p className="text-sm text-slate-500">פנוי בימים: {days.join(", ")}</p>}
       <div className="grid gap-3 sm:grid-cols-2">
-        <input type="date" name="date" min={min} required className={inputClass} />
-        <select name="slot" required defaultValue="" className={inputClass}>
+        <input type="date" name="date" aria-label="תאריך" min={min} required className={inputClass} />
+        <select name="slot" aria-label="שעה" required defaultValue="" className={inputClass}>
           <option value="" disabled>בחרו שעה</option>
           {slots.map((s) => (
             <option key={s} value={s}>{s}</option>
           ))}
         </select>
       </div>
-      <textarea name="note" maxLength={500} rows={3} placeholder="הערה לנותן השירות (לא חובה)" className={`${inputClass} resize-none`} />
+      <textarea name="note" aria-label="הערה" maxLength={500} rows={3} placeholder="הערה לנותן השירות (לא חובה)" className={`${inputClass} resize-none`} />
       {state.error && (
         <p role="alert" className="rounded-2xl bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700">{state.error}</p>
       )}
@@ -51,8 +51,8 @@ export function RescheduleForm({ bookingId, slots, days, min }: Props & { bookin
       <input type="hidden" name="bookingId" value={bookingId} />
       {days.length > 0 && <p className="text-sm text-slate-500">פנוי בימים: {days.join(", ")}</p>}
       <div className="grid gap-3 sm:grid-cols-2">
-        <input type="date" name="date" min={min} required className={inputClass} />
-        <select name="slot" required defaultValue="" className={inputClass}>
+        <input type="date" name="date" aria-label="תאריך" min={min} required className={inputClass} />
+        <select name="slot" aria-label="שעה" required defaultValue="" className={inputClass}>
           <option value="" disabled>שעה חדשה</option>
           {slots.map((s) => (
             <option key={s} value={s}>{s}</option>

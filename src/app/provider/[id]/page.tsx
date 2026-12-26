@@ -161,8 +161,8 @@ async function ProfileContent({ params }: { params: Promise<{ id: string }> }) {
             </div>
           </div>
           <div className="rounded-2xl bg-gradient-to-br from-indigo-50 to-fuchsia-50 p-5 text-center sm:min-w-44">
-            <div className="text-3xl font-extrabold">₪{str(p.a, "price") || "—"}</div>
-            <div className="text-slate-500">לשעה</div>
+            <div className="text-3xl font-extrabold">{str(p.a, "price") === "0" ? "בחינם" : `₪${str(p.a, "price") || "—"}`}</div>
+            {str(p.a, "price") !== "0" && <div className="text-slate-500">לשעה</div>}
             {user.role === "customer" && !isOwner ? (
               <a href="#book" className="mt-4 block w-full rounded-xl bg-gradient-to-r from-indigo-600 to-fuchsia-600 px-4 py-2.5 font-semibold text-white shadow-md">
                 הזמנה
