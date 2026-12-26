@@ -46,7 +46,7 @@ async function Content() {
       string_agg(nullif(x.reason, ''), ' | ') as reasons
     from user_reports x join users u on u.id = x.reported_id group by u.id order by reports desc limit 50`;
 
-  const showAccounts = await sql`select username, first_name, role from users where username like 'show\\_%' and not is_demo order by id`;
+  const showAccounts = await sql`select username, first_name, role from users where username like 'show\\_%' and email = username || '@show.invalid' and not is_demo order by id`;
   const labelOf = (u: string) => (u === "show_student" ? "תלמידה (לקוחה)" : u === "show_teacher" ? "מורה (נותן שירות)" : "עסק שמחפש עובדים");
   const resets = await sql`
     select r.id, r.created_at, u.first_name, u.last_name, u.username, u.email, u.role

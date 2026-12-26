@@ -9,7 +9,7 @@ import { AppHeader } from "@/components/providers";
 import { requireUser } from "@/lib/auth";
 import { listMessages } from "@/lib/chat";
 import { getBusiness, mayContact } from "@/lib/jobs";
-import { reportUser } from "@/app/jobs/safety";
+import { ReportUser } from "@/components/ReportUser";
 import { sql } from "@/lib/db";
 import { AutoRefresh } from "../AutoRefresh";
 import { sendMessage } from "../actions";
@@ -59,13 +59,9 @@ async function Content({ params }: { params: Promise<{ id: string }> }) {
               <li>נפגשים רק במקום ציבורי ובידיעת ההורים, או בשיחת וידאו כאן.</li>
               <li>מרגישים לא נוח? מפסיקים לענות ומדווחים.</li>
             </ul>
-            <form action={reportUser} className="mt-2">
-              <input type="hidden" name="userId" value={otherId} />
-              <input type="hidden" name="reason" value="דיווח מהצ׳אט" />
-              <button className="font-semibold text-rose-700 hover:underline">🚩 דיווח על העסק</button>
-            </form>
           </div>
         )}
+        <div className="mt-2"><ReportUser userId={otherId} label={otherBiz ? "דיווח על העסק" : `דיווח על ${name}`} source="צ׳אט" /></div>
         <div className="mt-4 flex min-h-[320px] flex-1 flex-col gap-2 rounded-3xl bg-white/70 p-5">
           {messages.length === 0 && <p className="m-auto text-slate-500">כתבו את ההודעה הראשונה 👋</p>}
           {messages.map((m) => (

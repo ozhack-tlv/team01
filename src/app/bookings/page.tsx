@@ -115,7 +115,10 @@ function BookingCard({ b, role, min }: { b: BookingRow; role: "customer" | "prov
             </form>
           </>
         )}
-        {role === "provider" && b.status === "accepted" && (
+        {role === "provider" && b.status === "accepted" && b.date > min && (
+          <p className="self-center text-sm text-slate-500">אפשר לסמן כהושלם מיום השיעור</p>
+        )}
+        {role === "provider" && b.status === "accepted" && b.date <= min && (
           <form action={completeBooking.bind(null, b.id)}>
             <button className={`${btn} bg-violet-600 text-white hover:bg-violet-700`}>סימון כהושלם</button>
           </form>

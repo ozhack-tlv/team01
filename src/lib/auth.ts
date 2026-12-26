@@ -108,6 +108,12 @@ export async function destroySession() {
   else store.delete(ACCOUNTS);
 }
 
+// After a password change: signs the user out of every other browser and device.
+export async function destroyOtherSessions(userId: number) {
+  const token = (await cookies()).get(COOKIE)?.value ?? "";
+  await sql`delete from sessions where user_id = ${userId} and token_hash <> ${tokenHash(token)}`;
+}
+
 // For pages that need a signed-in user who finished the onboarding survey.
 export async function requireUser(): Promise<CurrentUser> {
   const user = await getCurrentUser();

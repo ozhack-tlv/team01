@@ -65,6 +65,8 @@ export function CallManager() {
   const [remoteTalking, setRemoteTalking] = useState(false);
   const [unstable, setUnstable] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
+  const [capAsk, setCapAsk] = useState(false); // the other side asked for captions of my speech
+  const [captioned, setCaptioned] = useState(false); // my speech is being turned into text now
   const [draft, setDraft] = useState("");
   const [joinMode, setJoinMode] = useState<"start" | "accept">("start");
 
@@ -111,7 +113,8 @@ export function CallManager() {
     remoteWatch.current?.();
     remoteWatch.current = null;
     pollTimer.current = null;
-    stopRecog();
+    stopCaptioning();
+    setCapAsk(false);
     if (demoTimer.current) clearTimeout(demoTimer.current);
     try {
       speechSynthesis.cancel();
@@ -306,7 +309,19 @@ export function CallManager() {
       if (m.t === "d") drawSeg(Number(m.x0), Number(m.y0), Number(m.x1), Number(m.y1), String(m.c), Number(m.w));
       else if (m.t === "clr") clearBoard();
       else if (m.t === "wb") setWbOpen(Boolean(m.o));
-      else if (m.t === "capreq") (m.on ? startRecog : stopRecog)();
+      else if (m.t === "capreq") {
+        // The other side wants captions of what we say: nothing starts before we agree.
+        if (m.on) setCapAsk(true);
+        else {
+          setCapAsk(false);
+          stopCaptioning();
+        }
+      } else if (m.t === "capno") {
+        setWantCaps(false);
+        setRemoteCap("הצד השני בחר בלי כתוביות");
+        if (capTimer.current) clearTimeout(capTimer.current);
+        capTimer.current = setTimeout(() => setRemoteCap(""), 4000);
+      }
       else if (m.t === "cap") {
         setRemoteCap(String(m.text).slice(0, 200));
         if (capTimer.current) clearTimeout(capTimer.current);
@@ -351,6 +366,7 @@ export function CallManager() {
     r.continuous = true;
     r.interimResults = true;
     r.onresult = (e) => {
+      if (stateRef.current.muted) return; // muted means nothing is written down either
       let text = "";
       for (let i = e.resultIndex; i < e.results.length; i++) {
         text += e.results[i][0].transcript;
@@ -394,6 +410,20 @@ export function CallManager() {
     } catch {
       // already stopped
     }
+  }
+
+  function answerCaptions(ok: boolean) {
+    setCapAsk(false);
+    if (ok) {
+      startRecog();
+      setCaptioned(Boolean(recog.current));
+    }
+    if (!ok || !recog.current) sendData({ t: "capno" });
+  }
+
+  function stopCaptioning() {
+    stopRecog();
+    setCaptioned(false);
   }
 
   function toggleCaps() {
@@ -874,6 +904,20 @@ export function CallManager() {
             <div role="status" aria-live="polite" className="absolute inset-x-6 bottom-24 mx-auto max-w-2xl rounded-2xl bg-black/75 px-5 py-3 text-center text-xl font-semibold">
               {remoteCap}
             </div>
+          )}
+
+          {capAsk && (
+            <div role="alertdialog" aria-label="בקשה לכתוביות" className="absolute inset-x-6 top-20 z-10 mx-auto max-w-md rounded-3xl bg-slate-900 p-5 text-center shadow-2xl ring-1 ring-white/20">
+              <p className="text-lg font-bold">🔤 {peerName} מבקש/ת כתוביות</p>
+              <p className="mt-1 text-sm leading-6 text-slate-300">מה שתגידו יהפוך לטקסט על המסך של הצד השני. הטקסט נמחק בסוף השיחה, ונשארת רק רשימת נושאים קצרה בצ׳אט.</p>
+              <div className="mt-4 flex gap-3">
+                <button onClick={() => answerCaptions(true)} className="flex-1 rounded-2xl bg-emerald-500 py-2.5 font-bold">מסכים/ה</button>
+                <button onClick={() => answerCaptions(false)} className="flex-1 rounded-2xl bg-white/10 py-2.5 font-bold">לא, תודה</button>
+              </div>
+            </div>
+          )}
+          {captioned && (
+            <button onClick={() => { stopCaptioning(); sendData({ t: "capno" }); }} className="absolute bottom-6 start-6 z-10 rounded-full bg-emerald-700 px-4 py-2 text-sm font-semibold">🔤 הדיבור שלכם מופיע ככתוביות · הפסקה</button>
           )}
 
           <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">

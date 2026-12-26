@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { BookingForm } from "@/app/bookings/forms";
 import { replyReview } from "@/app/bookings/actions";
 import { AdPlayer } from "@/components/AdPlayer";
+import { ReportUser } from "@/components/ReportUser";
 import { Shell } from "@/components/nearme";
 import { getVideo } from "@/lib/videos";
 import { isOnline, listMedia } from "@/lib/media";
@@ -329,6 +330,7 @@ async function ProfileContent({ params }: { params: Promise<{ id: string }> }) {
               </div>
               {str(p.a, "hours") && <p className="mt-4 text-slate-600">שעות: {str(p.a, "hours")}</p>}
             </Section>
+            {user.role === "customer" && <ReportUser userId={p.id} label={`דיווח על ${p.firstName}`} source="פרופיל" />}
           </div>
         </div>
       </main>

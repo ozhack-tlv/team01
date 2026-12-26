@@ -59,11 +59,11 @@ export async function POST(req: Request) {
   if (action === "start") {
     const to = Number(body.to);
     if (!Number.isSafeInteger(to) || to === user.id) return json({ error: "נמען לא תקין" }, 400);
-    const other = (await sql`select u.first_name, u.last_name, u.role, u.is_demo, u.gender, p.answers from users u left join profiles p on p.user_id = u.id where u.id = ${to}`)[0];
+    const other = (await sql`select u.first_name, u.last_name, u.role, u.is_demo, u.gender, p.answers from users u left join profiles p on p.user_id = u.id where u.id = ${to} and not u.suspended`)[0];
     if (!other || other.role === user.role) return json({ error: "אי אפשר להתקשר למשתמש הזה" }, 403);
     if (user.role === "provider" && !(await mayContact(user.id, to))) return json({ error: "אפשר להתקשר רק למי שהגיש מועמדות או פנה אליכם" }, 403);
     await expireOld();
-    await sql`update calls set status = 'ended', ended_at = now() where caller_id = ${user.id} and status in ('ringing', 'active')`;
+    await sql`update calls set status = 'ended', ended_at = now(), transcript = '' where caller_id = ${user.id} and status in ('ringing', 'active')`;
     const demo = Boolean(other.is_demo) && other.role === "provider";
     const rows = demo
       ? await sql`insert into calls (caller_id, callee_id, status, answered_at) values (${user.id}, ${to}, 'active', now()) returning id`
@@ -106,7 +106,8 @@ export async function POST(req: Request) {
   }
   if (action === "notes") {
     const text = typeof body.text === "string" ? body.text.slice(0, 6000) : "";
-    if (text) await sql`update calls set transcript = left(transcript || ' ' || ${text}, 8000) where id = ${id}`;
+    // Only while the call is live, so nothing is kept after it ended.
+    if (text && c.status === "active") await sql`update calls set transcript = left(transcript || ' ' || ${text}, 8000) where id = ${id}`;
     return json({ ok: true });
   }
   if (action === "end") {
@@ -121,6 +122,8 @@ export async function POST(req: Request) {
       } else {
         await logCall(callerId, calleeId, "📹 שיחת וידאו שלא נענתה");
       }
+      // The words are needed only for the short summary above.
+      await sql`update calls set transcript = '' where id = ${id}`;
     }
     return json({ ok: true });
   }

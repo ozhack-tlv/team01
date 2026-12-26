@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { checkSlot } from "@/lib/bookings";
+import { checkSlot, todayIsrael } from "@/lib/bookings";
 import { requireUser } from "@/lib/auth";
 import { sql } from "@/lib/db";
 
@@ -32,7 +32,7 @@ export async function createBooking(_prev: BookingState, formData: FormData): Pr
   if (!date || !slot) return { error: "בחרו תאריך ושעה" };
 
   try {
-    const exists = await sql`select 1 from users where id = ${providerId} and role = 'provider'`;
+    const exists = await sql`select 1 from users where id = ${providerId} and role = 'provider' and not suspended`;
     if (!exists.length) return { error: "נותן השירות לא נמצא" };
     const problem = await checkSlot(providerId, date, slot);
     if (problem) return { error: problem };
@@ -94,11 +94,12 @@ export async function respondBooking(id: number, accept: boolean) {
   refresh();
 }
 
-// Provider marks the service as done: this lets the customer write a review.
+// Provider marks the service as done, from the day of the lesson on: this lets the customer write a review.
 export async function completeBooking(id: number) {
   const user = await requireUser();
   await sql`update bookings set status = 'completed', updated_at = now()
-            where id = ${id} and provider_id = ${user.id} and status = 'accepted'`;
+            where id = ${id} and provider_id = ${user.id} and status = 'accepted'
+              and booking_date <= ${todayIsrael()}::date`;
   refresh(user.id);
 }
 

@@ -1,9 +1,10 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { createSession, destroySession, getCurrentUser, switchToAccount, ensureAccount, hashPassword, verifyPassword } from "@/lib/auth";
+import { createSession, destroyOtherSessions, destroySession, getCurrentUser, switchToAccount, ensureAccount, hashPassword, verifyPassword } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { isGender } from "@/lib/gender";
+import { clearFailures, recordFailure, tooManyAttempts } from "@/lib/loginLimit";
 
 export type FormState = { error?: string; values?: Record<string, string> };
 
@@ -29,6 +30,9 @@ export async function signUp(_prev: FormState, formData: FormData): Promise<Form
     return { error: "שם משתמש: 3 עד 20 תווים באנגלית, ספרות, נקודה או קו תחתון", values };
   }
   if (!/^\S+@\S+\.\S+$/.test(values.email)) return { error: "כתובת האימייל לא נראית תקינה", values };
+  // Reserved for the presentation accounts of the admin page.
+  if (/^show_/i.test(values.username)) return { error: "שם משתמש לא יכול להתחיל ב-show_", values };
+  if (values.email.endsWith(".invalid")) return { error: "כתובת האימייל לא נראית תקינה", values };
   if (password.length < 6) return { error: "הסיסמה צריכה להיות באורך 6 תווים לפחות", values };
   if (formData.get("terms") !== "on") return { error: "צריך לאשר את תנאי השימוש והפרטיות", values };
 
@@ -57,15 +61,18 @@ export async function signIn(_prev: FormState, formData: FormData): Promise<Form
 
   let userId: number;
   try {
+    if (await tooManyAttempts(login)) return { error: "יותר מדי ניסיונות. חכו 15 דקות ונסו שוב, או לחצו על שכחתי סיסמה", values };
     const rows = await sql`
       select id, password_hash, suspended from users
       where lower(email) = ${login} or lower(username) = ${login} limit 1`;
     const user = rows[0];
     if (!user || !(await verifyPassword(password, user.password_hash))) {
+      await recordFailure(login);
       return { error: "הפרטים לא נכונים. נסו שוב", values };
     }
     if (user.suspended) return { error: "החשבון הושעה. אפשר לפנות לצוות האתר", values };
     userId = Number(user.id);
+    await clearFailures(login);
     await createSession(userId);
   } catch {
     return { error: "אין חיבור למסד הנתונים כרגע. בדקו את האינטרנט ונסו שוב", values };
@@ -97,6 +104,7 @@ export async function changePassword(_prev: FormState, formData: FormData): Prom
     const row = (await sql`select password_hash from users where id = ${user.id}`)[0];
     if (!row || !(await verifyPassword(current, row.password_hash))) return { error: "הסיסמה הנוכחית לא נכונה" };
     await sql`update users set password_hash = ${await hashPassword(next)} where id = ${user.id}`;
+    await destroyOtherSessions(user.id);
   } catch {
     return { error: "אין חיבור למסד הנתונים כרגע. נסו שוב" };
   }

@@ -6,7 +6,7 @@ import { Shell } from "@/components/nearme";
 import { AppHeader, VerifiedBadge } from "@/components/providers";
 import { requireUser } from "@/lib/auth";
 import { businessReviews, businessVisible, canReviewBusiness, getBusiness, jobsOf } from "@/lib/jobs";
-import { reportUser } from "../../safety";
+import { ReportUser } from "@/components/ReportUser";
 import { reviewBusiness } from "../../actions";
 import { getVideo } from "@/lib/videos";
 import { JobCard } from "../../parts";
@@ -50,11 +50,7 @@ async function Content({ params }: { params: Promise<{ id: string }> }) {
           {biz.bio && <p className="mt-4 leading-8 text-slate-700">{biz.bio}</p>}
           {biz.phone && <p className="mt-3 text-sm text-slate-500">📞 {biz.phone}</p>}
           {user.id !== biz.id && user.role === "customer" && (
-            <form action={reportUser} className="mt-3">
-              <input type="hidden" name="userId" value={biz.id} />
-              <input type="hidden" name="reason" value="דיווח מדף העסק" />
-              <button className="text-sm text-slate-500 hover:text-rose-600 hover:underline">🚩 דיווח על העסק</button>
-            </form>
+            <div className="mt-3"><ReportUser userId={biz.id} label="דיווח על העסק" source="דף העסק" /></div>
           )}
           {user.id !== biz.id && (
             <Link href={`/chat/${biz.id}`} className="mt-4 inline-block text-sm font-semibold text-violet-600 hover:underline">💬 שליחת הודעה לעסק</Link>

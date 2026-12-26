@@ -90,6 +90,8 @@ export async function clearJobReports(fd: FormData) {
 }
 
 // ---- Presentation accounts: a student, a teacher and a business, ready for the demo ----
+// They are recognized by the name AND the @show.invalid address (sign-up refuses both),
+// so a real user can never be deleted here.
 export type ShowState = { accounts?: { username: string; password: string; label: string }[]; error?: string };
 
 function tempPassword() {
@@ -99,7 +101,7 @@ function tempPassword() {
 
 export async function prepareShow(): Promise<ShowState> {
   await admin();
-  await sql`delete from users where username like 'show\\_%' and not is_demo`;
+  await sql`delete from users where username like 'show\\_%' and email = username || '@show.invalid' and not is_demo`;
   const BIZ = "עסק שמחפש עובדים";
   const specs = [
     { u: "show_student", label: "תלמידה (לקוחה)", first: "נועה", last: "כהן", role: "customer", gender: "female", a: { age: "16", city: "תל אביב", neighborhood: "נווה צדק", phone: "050-1111111", school: "עמוס עוז", grade: "י׳", categories: ["music", "tech"], mode: "שניהם" } },
@@ -145,7 +147,7 @@ export async function prepareShow(): Promise<ShowState> {
 
 export async function deleteShow() {
   await admin();
-  await sql`delete from users where username like 'show\\_%' and not is_demo`;
+  await sql`delete from users where username like 'show\\_%' and email = username || '@show.invalid' and not is_demo`;
   revalidatePath("/admin");
   revalidatePath("/jobs");
 }
@@ -154,7 +156,7 @@ export async function deleteShow() {
 export async function loginAsShow(fd: FormData) {
   await admin();
   const username = String(fd.get("username") ?? "");
-  const rows = await sql`select id from users where username = ${username} and username like 'show\\_%' and not is_demo`;
+  const rows = await sql`select id from users where username = ${username} and username like 'show\\_%' and email = username || '@show.invalid' and not is_demo`;
   if (!rows[0]) return;
   await createSession(Number(rows[0].id));
   redirect("/home");

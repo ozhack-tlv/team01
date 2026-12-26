@@ -14,7 +14,7 @@ export function PasswordForm() {
         <p role="alert" className="rounded-2xl bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700">{state.error}</p>
       )}
       {state.values?.done && (
-        <p role="status" className="rounded-2xl bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-700">הסיסמה הוחלפה בהצלחה ✅</p>
+        <p role="status" className="rounded-2xl bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-700">הסיסמה הוחלפה ✅ מכשירים אחרים נותקו מהחשבון</p>
       )}
       <button disabled={pending} className={btnPrimary}>{pending ? "מחליפים..." : "החלפת סיסמה"}</button>
     </form>

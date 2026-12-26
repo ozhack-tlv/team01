@@ -13,7 +13,7 @@ export async function sendMessage(otherId: number, formData: FormData) {
   const body = String(formData.get("body") ?? "").trim().slice(0, 1000);
   if (!body) return;
   const other = await sql`
-    select u.first_name, u.gender, u.is_demo, u.role, p.answers from users u left join profiles p on p.user_id = u.id where u.id = ${otherId}`;
+    select u.first_name, u.gender, u.is_demo, u.role, p.answers from users u left join profiles p on p.user_id = u.id where u.id = ${otherId} and not u.suspended`;
   if (!other.length) return;
   // Providers (teachers) can not message each other, only customers and providers talk.
   if (user.role === "provider" && other[0].role === "provider") return;

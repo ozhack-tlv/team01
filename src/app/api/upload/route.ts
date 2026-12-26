@@ -17,7 +17,7 @@ export async function POST(req: Request) {
   if (purpose === "chat") {
     const to = Number(form.get("to"));
     if (!Number.isSafeInteger(to) || to === user.id) return Response.json({ error: "נמען לא תקין" }, { status: 400 });
-    const other = (await sql`select first_name, role, is_demo, gender from users where id = ${to}`)[0];
+    const other = (await sql`select first_name, role, is_demo, gender from users where id = ${to} and not suspended`)[0];
     if (!other || other.role === user.role) return Response.json({ error: "אי אפשר לשלוח לנמען הזה" }, { status: 403 });
     if (user.role === "provider" && !(await mayContact(user.id, to))) return Response.json({ error: "אפשר לכתוב רק למי שהגיש מועמדות או פנה אליכם" }, { status: 403 });
     const saved = await saveFile(user.id, file);
