@@ -1,9 +1,8 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { AdPlayer } from "@/components/AdPlayer";
 import { AuthRedirect } from "@/components/AuthRedirect";
 import { btnGhost, btnPrimary, NearMeLogo, Shell } from "@/components/nearme";
-import { siteAd } from "@/lib/video";
+import { SiteFilm } from "@/components/SiteFilm";
 
 const audiences = [
   { icon: "🎓", title: "מחפשים עזרה", text: "מורה פרטי, מאמן, בייביסיטר או מי שיוציא את הכלב. רואים אחוז התאמה ומבינים למה.", color: "bg-violet-100" },
@@ -114,7 +113,7 @@ export default function Landing() {
               ))}
             </ol>
           </div>
-          <div id="video" className="scroll-mt-6"><AdPlayer script={siteAd} /></div>
+          <div id="video" className="scroll-mt-6"><SiteFilm /></div>
         </section>
 
         <section className="mt-20 rounded-[2rem] bg-slate-900 p-7 text-white sm:p-12">

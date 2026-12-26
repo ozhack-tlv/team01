@@ -1,0 +1,13 @@
+<!doctype html><html lang="he" dir="rtl"><meta charset="utf-8"><title>NearMe+ film</title>
+<style>@font-face{font-family:Heebo;font-weight:100 900;src:url(/public/fonts/heebo-hebrew-wght-normal.woff2);unicode-range:U+0590-05FF,U+200C-2010,U+20AA,U+FB1D-FB4F}@font-face{font-family:Heebo;font-weight:100 900;src:url(/public/fonts/heebo-latin-wght-normal.woff2);unicode-range:U+0000-00FF,U+2000-200B,U+2011-206F}body{margin:0;background:#111}canvas{height:100vh;display:block;margin:auto}</style>
+<canvas id="c" width="1080" height="1350"></canvas>
+<script type="module">
+import { draw } from "./story.js"; import { TOTAL } from "./timing.js";
+const cv=document.getElementById("c"),c=cv.getContext("2d");
+await Promise.all(["800 40px Heebo","700 40px Heebo","500 40px Heebo"].flatMap(f=>[document.fonts.load(f,"אבג"),document.fonts.load(f,"abc123")]));
+window.frame=async(t,q=.95)=>{draw(c,t);return cv.toDataURL("image/jpeg",q)};
+const OUTW=+(new URLSearchParams(location.search).get('w')||1080); if(OUTW!==1080){cv.width=OUTW;cv.height=OUTW*1.25;}
+window.render=async(from,step,fps,a=0,b0=TOTAL)=>{const n=Math.round(TOTAL*fps);for(let i=Math.round(a*fps)+from;i<Math.min(n,b0*fps);i+=step){draw(c,i/fps);const b=await new Promise(r=>cv.toBlob(r,"image/jpeg",.97));await fetch("/frame/"+i,{method:"POST",body:b});}return n};
+window.ready=true;
+if(!location.hash){const s=performance.now();(function l(){draw(c,((performance.now()-s)/1000)%TOTAL);requestAnimationFrame(l)})()}
+</script></html>

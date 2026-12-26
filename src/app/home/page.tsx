@@ -7,8 +7,7 @@ import { AppHeader, ProviderCard } from "@/components/providers";
 import { requireUser } from "@/lib/auth";
 import { categoriesOf, matchFor } from "@/lib/match";
 import { getAnswers, listProviders } from "@/lib/providers";
-import { AdPlayer } from "@/components/AdPlayer";
-import { siteAd } from "@/lib/video";
+import { SiteFilm } from "@/components/SiteFilm";
 import { categories, categoryById, str, type Category } from "@/lib/survey";
 
 export default function HomePage() {
@@ -173,10 +172,10 @@ async function HomeContent() {
         <section className="mt-12 grid items-center gap-6 rounded-[2rem] border border-white bg-white/70 p-5 shadow-xl shadow-violet-500/10 md:grid-cols-2 md:p-10">
           <div>
             <p className="font-semibold text-violet-600">🎬 תראו איך זה עובד</p>
-            <h2 className="mt-2 text-2xl font-extrabold sm:text-4xl">כל האתר בסרטון קצר</h2>
-            <p className="mt-3 text-slate-500 sm:text-lg">איך מוצאים נותן שירות מתאים, קובעים ומשאירים ביקורת.</p>
+            <h2 className="mt-2 text-2xl font-extrabold sm:text-4xl">הסיפור של נועה</h2>
+            <p className="mt-3 text-slate-500 sm:text-lg">שישה שבועות להופעה, ואין מורה לגיטרה. תראו איך מוצאים אחד קרוב לבית.</p>
           </div>
-          <AdPlayer script={siteAd} />
+          <SiteFilm />
         </section>
       </main>
     </>
